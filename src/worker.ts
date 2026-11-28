@@ -30,7 +30,7 @@ async function syncDynamicCommands(): Promise<void> {
       id: `${COMMAND_PREFIX}${layout.id}`,
       name: layout.name,
       description: `Apply layout (${layout.slots.length} window${layout.slots.length === 1 ? '' : 's'})`,
-      icon: 'icon:layers',
+      icon: 'assets/icon.png',
     }));
     await commands.replaceDynamicCommands(regs);
   } catch (err) {
