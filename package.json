@@ -1,0 +1,22 @@
+{
+  "name": "org.asyar.window-layouts",
+  "version": "1.0.0",
+  "description": "Create and apply multi-app window layouts with a visual grid editor, percentage sizing, and multi-monitor support.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "vitest",
+    "test:run": "vitest run"
+  },
+  "dependencies": {
+    "svelte": "^5.0.0"
+  },
+  "devDependencies": {
+    "asyar-sdk": "^4.22.0",
+    "@sveltejs/vite-plugin-svelte": "^5.0.0",
+    "typescript": "^5.0.0",
+    "vite": "^6.0.0",
+    "vitest": "^2.1.0"
+  }
+}

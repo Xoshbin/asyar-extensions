@@ -1,0 +1,29 @@
+{
+  "id": "org.asyar.window-layouts",
+  "name": "Window Layouts",
+  "version": "1.0.0",
+  "description": "Create and apply multi-app window layouts with a visual grid editor, percentage sizing, and multi-monitor support.",
+  "author": "Asyar",
+  "type": "extension",
+  "asyarSdk": "^4.22.0",
+  "background": {
+    "main": "dist/worker.js"
+  },
+  "searchable": true,
+  "permissions": [
+    "window:manage",
+    "application:read",
+    "storage:read",
+    "storage:write"
+  ],
+  "commands": [
+    {
+      "id": "manage-layouts",
+      "name": "Create & Manage Window Layouts",
+      "description": "Visual editor for multi-app, multi-monitor window layouts",
+      "trigger": "window layout create workspace",
+      "mode": "view",
+      "component": "LayoutsView"
+    }
+  ]
+}
