@@ -1,0 +1,65 @@
+{
+  "id": "org.asyar.clipboard-history",
+  "name": "Clipboard History",
+  "version": "1.0.0",
+  "description": "Manage and access your clipboard history",
+  "author": "Asyar",
+  "category": "productivity",
+  "icon": "assets/icon.png",
+  "type": "extension",
+  "asyarSdk": "^4.23.0",
+  "background": {
+    "main": "dist/worker.js"
+  },
+  "searchable": true,
+  "permissions": [
+    "clipboard:read",
+    "clipboard:write",
+    "clipboard-history:read",
+    "clipboard-history:capture",
+    "clipboard-history:manage",
+    "screen:capture",
+    "files:read",
+    "fs:read",
+    "shell:open-url",
+    "shell:open-path",
+    "snippets:contribute",
+    "ai",
+    "network"
+  ],
+  "permissionArgs": {
+    "files:read": ["~/**"]
+  },
+  "commands": [
+    {
+      "id": "show-clipboard",
+      "name": "Clipboard History",
+      "description": "View and manage clipboard history",
+      "trigger": "clip",
+      "mode": "view",
+      "component": "DefaultView",
+      "searchBarAccessory": {
+        "type": "dropdown",
+        "default": "all",
+        "options": [
+          {
+            "value": "all",
+            "title": "All Types"
+          },
+          {
+            "value": "text",
+            "title": "Text"
+          },
+          {
+            "value": "images",
+            "title": "Images"
+          },
+          {
+            "value": "files",
+            "title": "Files"
+          }
+        ]
+      }
+    }
+  ]
+}

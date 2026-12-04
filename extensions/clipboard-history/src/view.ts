@@ -1,0 +1,26 @@
+import 'asyar-sdk/tokens.css';
+import { mount } from 'svelte';
+import { ExtensionContext, registerIconElement } from 'asyar-sdk/view';
+import manifest from '../manifest.json';
+import { clipboardViewState } from './state.svelte';
+import DefaultView from './views/DefaultView.svelte';
+
+const context = new ExtensionContext();
+context.setExtensionId(manifest.id);
+registerIconElement();
+
+clipboardViewState.initializeServices(context);
+
+window.parent.postMessage(
+  { type: 'asyar:extension:loaded', extensionId: manifest.id, role: 'view' },
+  '*',
+);
+
+const target = document.getElementById('app')!;
+mount(DefaultView, {
+  target,
+  props: {
+    context,
+    extensionId: manifest.id,
+  },
+});
