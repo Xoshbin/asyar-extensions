@@ -318,6 +318,41 @@ importers:
         specifier: '*'
         version: 4.70.0
 
+  extensions/sdk-playground:
+    dependencies:
+      svelte:
+        specifier: ^5.0.0
+        version: 5.60.2
+    devDependencies:
+      '@sveltejs/vite-plugin-svelte':
+        specifier: ^5.0.0
+        version: 5.1.1(svelte@5.60.2)(vite@6.4.6(@types/node@26.6.11))
+      '@types/rollup-plugin-css-only':
+        specifier: ^3.1.2
+        version: 3.1.3
+      '@vitest/coverage-v8':
+        specifier: ^2.1.0
+        version: 2.1.9(vitest@2.1.9(@types/node@26.6.11)(jsdom@29.1.1))
+      asyar-sdk:
+        specifier: ^4.23.0
+        version: 4.23.0(vite@6.4.6(@types/node@26.6.11))
+      rollup-plugin-css-only:
+        specifier: ^4.5.2
+        version: 4.5.5(rollup@4.70.0)
+      typescript:
+        specifier: ^5.0.0
+        version: 5.9.3
+      vite:
+        specifier: ^6.0.0
+        version: 6.4.6(@types/node@26.6.11)
+      vitest:
+        specifier: ^2.1.0
+        version: 2.1.9(@types/node@26.6.11)(jsdom@29.1.1)
+    optionalDependencies:
+      '@rollup/rollup-win32-arm64-msvc':
+        specifier: '*'
+        version: 4.70.0
+
   extensions/speedtest:
     dependencies:
       svelte:

@@ -1,0 +1,486 @@
+{
+  "id": "org.asyar.sdk-playground",
+  "name": "SDK Playground",
+  "version": "1.10.1",
+  "type": "extension",
+  "description": "Developer playground demonstrating every Asyar SDK service in a Tier 2 extension",
+  "author": "Developer",
+  "searchable": true,
+  "icon": "assets/icon.png",
+  "asyarSdk": "^4.20.0",
+  "permissions": [
+    "selection:read",
+    "clipboard:read",
+    "notifications:send",
+    "feedback:announce",
+    "shell:open-url",
+    "shell:open-path",
+    "storage:read",
+    "storage:write",
+    "network",
+    "network:lan",
+    "oauth:use",
+    "shell:spawn",
+    "fs:read",
+    "fs:write",
+    "fs:watch",
+    "extension:invoke",
+    "cache:read",
+    "cache:write",
+    "application:read",
+    "app:frontmost-watch",
+    "power:inhibit",
+    "media:control",
+    "calendar:read",
+    "calendar:write",
+    "reminders:read",
+    "reminders:write",
+    "shortcuts:read",
+    "shortcuts:run",
+    "systemEvents:read",
+    "timers:schedule",
+    "timers:cancel",
+    "timers:list",
+    "tools:register",
+    "ai:web-search",
+    "ai:provider",
+    "ai:web-reader",
+    "files:read",
+    "files:search-provider",
+    "preferences:read",
+    "preferences:write"
+  ],
+  "permissionArgs": {
+    "files:read": ["~/**"],
+    "fs:watch": ["/tmp/asyar-fs-watch/**"],
+    "shell:spawn": ["echo"]
+  },
+  "runtimes": ["uv"],
+  "preferences": [
+    {
+      "name": "displayName",
+      "type": "textfield",
+      "title": "Display name",
+      "description": "Shown on the Preferences tab to demonstrate textfield values.",
+      "default": "Asyar Developer",
+      "placeholder": "Your name"
+    },
+    {
+      "name": "accentColor",
+      "type": "dropdown",
+      "title": "Accent color",
+      "description": "Demonstrates the dropdown preference type.",
+      "default": "purple",
+      "data": [
+        {
+          "value": "purple",
+          "title": "Purple"
+        },
+        {
+          "value": "blue",
+          "title": "Blue"
+        },
+        {
+          "value": "green",
+          "title": "Green"
+        },
+        {
+          "value": "orange",
+          "title": "Orange"
+        }
+      ]
+    },
+    {
+      "name": "logVerbosely",
+      "type": "checkbox",
+      "title": "Verbose logging",
+      "description": "Demonstrates the checkbox preference type.",
+      "default": false
+    },
+    {
+      "name": "maxResults",
+      "type": "number",
+      "title": "Max search results",
+      "description": "Demonstrates the number preference type.",
+      "default": 10
+    },
+    {
+      "name": "apiKey",
+      "type": "password",
+      "title": "Test API key",
+      "description": "Demonstrates password encryption at rest. Never leaves this device.",
+      "placeholder": "sk-..."
+    }
+  ],
+  "actions": [
+    {
+      "id": "send-notification",
+      "title": "Fire Test Notification",
+      "description": "Send background feedback through the unified feedback service",
+      "icon": "🔔",
+      "category": "SDK Playground"
+    },
+    {
+      "id": "show-hud",
+      "title": "Show HUD",
+      "description": "Display a brief HUD overlay — demonstrates IFeedbackService from root search",
+      "icon": "💬",
+      "category": "SDK Playground"
+    }
+  ],
+  "onboarding": {
+    "command": "setup-onboarding"
+  },
+  "commands": [
+    {
+      "id": "open",
+      "name": "SDK Playground",
+      "description": "Exercise every SDK service in a sandboxed Tier 2 extension",
+      "actions": [
+        {
+          "id": "reset-tick-log",
+          "title": "Reset Tick Log",
+          "description": "Clear the scheduling tick history shown in the Scheduling section",
+          "icon": "🗑️",
+          "category": "SDK Playground"
+        }
+      ],
+      "mode": "view",
+      "component": "DefaultView"
+    },
+    {
+      "id": "setup-onboarding",
+      "name": "SDK Playground Onboarding",
+      "description": "First-use onboarding view — shown automatically the first time the user runs any command from this extension",
+      "icon": "👋",
+      "mode": "view",
+      "component": "OnboardingView"
+    },
+    {
+      "id": "required-prefs-demo",
+      "name": "Required Preferences Demo",
+      "description": "Triggers the in-shell Required Preferences screen (searchable dropdown + required field) before opening the demo view",
+      "icon": "📝",
+      "mode": "view",
+      "component": "RequiredPrefsView",
+      "preferences": [
+        {
+          "name": "targetRegion",
+          "type": "dropdown",
+          "title": "Target Region",
+          "description": "Pick a region using the searchable keyboard dropdown.",
+          "required": true,
+          "data": [
+            {
+              "value": "us-east",
+              "title": "US East (N. Virginia)"
+            },
+            {
+              "value": "us-west",
+              "title": "US West (Oregon)"
+            },
+            {
+              "value": "eu-central",
+              "title": "EU Central (Frankfurt)"
+            },
+            {
+              "value": "eu-west",
+              "title": "EU West (Dublin)"
+            },
+            {
+              "value": "ap-northeast",
+              "title": "Asia Pacific (Tokyo)"
+            },
+            {
+              "value": "ap-southeast",
+              "title": "Asia Pacific (Singapore)"
+            },
+            {
+              "value": "me-south",
+              "title": "Middle East (Bahrain)"
+            }
+          ]
+        },
+        {
+          "name": "workspaceName",
+          "type": "textfield",
+          "title": "Workspace Name",
+          "description": "Required workspace label shown after setup completes.",
+          "required": true,
+          "placeholder": "e.g. Acme Prod"
+        }
+      ]
+    },
+    {
+      "id": "tick-test",
+      "name": "Scheduling Tick Test",
+      "description": "Background command fired by the platform scheduler every 60 seconds",
+      "schedule": {
+        "intervalSeconds": 60
+      },
+      "actions": [
+        {
+          "id": "trigger-now",
+          "title": "Trigger Tick Now",
+          "description": "Manually fire the scheduled tick command outside its interval",
+          "icon": "▶️",
+          "category": "SDK Playground"
+        }
+      ],
+      "mode": "background"
+    },
+    {
+      "id": "tick-test-fast",
+      "name": "Scheduling Tick Test (10s floor)",
+      "description": "End-to-end probe at the 10-second minimum interval — verifies sub-minute pollers traverse the full Rust→host→iframe pipeline",
+      "schedule": {
+        "intervalSeconds": 10
+      },
+      "mode": "background",
+      "searchable": false
+    },
+    {
+      "id": "run-echo",
+      "name": "Run echo (worker spawn)",
+      "description": "Spawn echo from the background worker while the launcher window is hidden — runs with no runtime trust prompt because echo is declared in permissionArgs and seeded at consent.",
+      "icon": "🐚",
+      "mode": "background"
+    },
+    {
+      "id": "image-icon",
+      "name": "Image Icon Probe",
+      "description": "Uses a 512px PNG as its icon. Installed copies are served a 128px version written at install; a linked dev copy shows the original.",
+      "icon": "icons/image-icon-512.png",
+      "mode": "background"
+    },
+    {
+      "id": "notif-extend",
+      "name": "Coffee — extend",
+      "description": "Fired by the Extend button in the feedback harness.",
+      "mode": "background",
+      "searchable": false
+    },
+    {
+      "id": "notif-stop",
+      "name": "Coffee — stop",
+      "description": "Fired by the Stop button in the feedback harness.",
+      "mode": "background",
+      "searchable": false
+    },
+    {
+      "id": "timer-ring",
+      "name": "Timer — ring",
+      "description": "Fired by a one-shot timer scheduled from the Timers section. Records the fire in the Timers log.",
+      "mode": "background",
+      "searchable": false
+    },
+    {
+      "id": "timer-snooze",
+      "name": "Timer — snooze",
+      "description": "Fired by the snooze demo timer. Records the fire and the original schedule args in the Timers log.",
+      "mode": "background",
+      "searchable": false
+    },
+    {
+      "id": "greet",
+      "name": "Greet Someone",
+      "description": "Demonstrates command arguments — Tab on this command to fill name, style, and volume inline before greeting.",
+      "icon": "👋",
+      "arguments": [
+        {
+          "name": "name",
+          "type": "text",
+          "placeholder": "Who to greet",
+          "required": true,
+          "seed": "none"
+        },
+        {
+          "name": "style",
+          "type": "dropdown",
+          "placeholder": "Style",
+          "default": "casual",
+          "data": [
+            {
+              "value": "casual",
+              "title": "Casual"
+            },
+            {
+              "value": "formal",
+              "title": "Formal"
+            },
+            {
+              "value": "rhyming",
+              "title": "Rhyming"
+            }
+          ],
+          "seed": "lastUsed"
+        },
+        {
+          "name": "volume",
+          "type": "number",
+          "placeholder": "Exclamation count",
+          "default": 1,
+          "seed": "default"
+        }
+      ],
+      "mode": "background"
+    }
+  ],
+  "background": {
+    "main": "dist/worker.js"
+  },
+  "webSearchEngines": [
+    {
+      "id": "playground-search",
+      "name": "Playground Search",
+      "description": "Mock search engine from SDK Playground for smoke testing the SPI",
+      "requiresApiKey": false
+    }
+  ],
+  "aiProviders": [
+    {
+      "id": "playground-llm",
+      "name": "Playground LLM",
+      "description": "Mock AI inference provider from SDK Playground for smoke testing the SPI",
+      "requiresApiKey": false,
+      "requiresBaseUrl": false,
+      "models": [
+        {
+          "id": "mock-fast-model",
+          "name": "Mock Fast Model (Playground)",
+          "contextWindow": 32768
+        },
+        {
+          "id": "mock-reasoning-model",
+          "name": "Mock Reasoning Model (Playground)",
+          "contextWindow": 65536
+        }
+      ]
+    }
+  ],
+  "webReaders": [
+    {
+      "id": "playground-reader",
+      "name": "Playground Reader",
+      "description": "Mock web scraper / markdown reader from SDK Playground for smoke testing the SPI",
+      "requiresApiKey": false,
+      "requiresBaseUrl": false
+    }
+  ],
+  "fileSearchProviders": [
+    {
+      "id": "playground-drive",
+      "name": "Playground Drive",
+      "description": "Mock cloud document search for smoke testing the File Search SPI",
+      "icon": "icon:folder",
+      "requiresAuth": false,
+      "defaultEnabled": true
+    }
+  ],
+  "tools": [
+    {
+      "id": "playground_text_stats",
+      "name": "Text statistics",
+      "description": "Compute statistics for a piece of text — character count, word count, and the longest word. Use this when the user asks about the size or shape of some text.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The text to analyse."
+          }
+        },
+        "required": ["text"]
+      }
+    },
+    {
+      "id": "playground_save_note",
+      "name": "Save a note",
+      "description": "Save a short note to the user's persistent note store. Notes survive launcher restarts and are scoped to this extension. Use this whenever the user asks you to remember something.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "description": "The note text to save."
+          }
+        },
+        "required": ["note"]
+      }
+    },
+    {
+      "id": "playground_list_notes",
+      "name": "List saved notes",
+      "description": "List every note the user has previously saved via playground_save_note. Use this whenever the user asks what they have saved, what you remember, or when you need to recall facts about them. Returns an array of {id, note, at} entries sorted oldest first.",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  ],
+  "walkthrough": [
+    {
+      "id": "open-playground",
+      "title": "See every SDK service in one place",
+      "summary": "Open the SDK Playground view",
+      "icon": "🧪",
+      "order": 200,
+      "body": "The playground exercises every service the Asyar SDK exposes to a Tier 2 extension — storage, cache, clipboard, selection, notifications, timers, OAuth, shell, filesystem, tools — each with a live control you can poke.\n\nIt is the fastest way to see what your own extension is allowed to do, and what the call looks like.\n\n## To complete the task\n\nRun **SDK Playground**.",
+      "completion": {
+        "type": "launch",
+        "target": "cmd_org.asyar.sdk-playground_open"
+      }
+    },
+    {
+      "id": "run-background-command",
+      "title": "Run a command with no window at all",
+      "summary": "Execute a background command from the search bar",
+      "icon": "🧪",
+      "order": 210,
+      "body": "A command with `mode: \"background\"` runs inside the extension worker and never opens a view. The launcher closes, the work happens, and the extension reports back through a notification or the feedback bar.\n\nThis is the right shape for anything that does not need to show you a list.\n\n## To complete the task\n\nRun **Greet Someone** from the search bar.",
+      "completion": {
+        "type": "launch",
+        "target": "cmd_org.asyar.sdk-playground_greet"
+      }
+    },
+    {
+      "id": "spawn-a-process",
+      "title": "Shell out from inside a sandboxed worker",
+      "summary": "Run the worker spawn demo three times",
+      "icon": "🧪",
+      "order": 220,
+      "body": "Tier 2 extensions run sandboxed and cannot touch your machine directly. `shell:spawn` is the declared, permission-gated escape hatch — the worker asks the host to run a process and streams the output back.\n\nRunning it a few times is worth doing: watch the run appear in the **Runs** view each time, which is where every spawned process is recorded.\n\n## To complete the task\n\nRun **Run echo (worker spawn)** three times.",
+      "completion": {
+        "type": "count",
+        "target": "cmd_org.asyar.sdk-playground_run-echo",
+        "times": 3
+      }
+    },
+    {
+      "id": "playground-habit",
+      "title": "Come back to the playground",
+      "summary": "Use any playground command on two separate days",
+      "icon": "🧪",
+      "order": 230,
+      "body": "One visit shows you the surface. Coming back is when you start reaching for a specific service because you now know it exists.\n\nThis task counts any playground command, on two different days.\n\n## To complete the task\n\nRun any SDK Playground command on two separate days.",
+      "completion": {
+        "type": "count",
+        "target": "cmd_org.asyar.sdk-playground_*",
+        "distinctDays": 2
+      }
+    },
+    {
+      "id": "read-the-source",
+      "title": "Read the playground source",
+      "summary": "Open the extension source and copy a pattern from it",
+      "icon": "🧪",
+      "order": 240,
+      "body": "Every control in the playground maps to a few lines in `src/worker.ts` or `src/view.ts`. When you need a service in your own extension, the fastest path is to copy the call from here rather than read the reference docs cold.\n\nNothing observable happens when you read source, so this one is yours to tick.\n\n## To complete the task\n\nOpen the playground source, then mark this task complete from the action panel.",
+      "completion": {
+        "type": "manual"
+      }
+    }
+  ],
+  "category": "developer-tools",
+  "platforms": ["macos", "windows", "linux"]
+}
