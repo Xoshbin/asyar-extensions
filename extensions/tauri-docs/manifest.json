@@ -1,0 +1,83 @@
+{
+  "id": "org.asyar.tauri-docs",
+  "name": "Tauri Docs",
+  "version": "1.3.5",
+  "description": "Search and browse Tauri v2 documentation",
+  "author": "Developer",
+  "searchable": true,
+  "icon": "assets/icon.png",
+  "type": "extension",
+  "asyarSdk": "^4.17.0",
+  "permissions": [
+    "network",
+    "shell:open-url"
+  ],
+  "preferences": [
+    {
+      "name": "maxResults",
+      "type": "number",
+      "title": "Max search results",
+      "description": "How many matches to show per query (1–20).",
+      "default": 5
+    },
+    {
+      "name": "openInBrowser",
+      "type": "checkbox",
+      "title": "Open links in external browser",
+      "description": "When enabled, clicking a result opens in the system browser instead of the in-view reader.",
+      "default": false
+    }
+  ],
+  "commands": [
+    {
+      "id": "open",
+      "name": "Tauri Docs",
+      "description": "Browse Tauri v2 documentation",
+      "mode": "view",
+      "component": "DefaultView",
+      "searchBarAccessory": {
+        "type": "dropdown",
+        "default": "all",
+        "options": [
+          {
+            "value": "all",
+            "title": "All Sections"
+          },
+          {
+            "value": "Getting Started",
+            "title": "Getting Started"
+          },
+          {
+            "value": "Core Concepts",
+            "title": "Core Concepts"
+          },
+          {
+            "value": "Plugins",
+            "title": "Plugins"
+          },
+          {
+            "value": "Configuration",
+            "title": "Configuration"
+          },
+          {
+            "value": "Distribution",
+            "title": "Distribution"
+          },
+          {
+            "value": "Reference",
+            "title": "Reference"
+          }
+        ]
+      }
+    }
+  ],
+  "background": {
+    "main": "dist/worker.js"
+  },
+  "category": "developer-tools",
+  "platforms": [
+    "macos",
+    "windows",
+    "linux"
+  ]
+}
