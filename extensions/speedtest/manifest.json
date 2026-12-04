@@ -1,0 +1,73 @@
+{
+  "id": "org.asyar.speedtest",
+  "name": "Speed Test",
+  "version": "1.1.1",
+  "description": "Measure your internet connection. Live gauge, plain-English verdict, and history chart.",
+  "author": "Asyar",
+  "icon": "assets/icon.png",
+  "type": "extension",
+  "asyarSdk": "^4.17.0",
+  "background": {
+    "main": "dist/worker.js"
+  },
+  "permissions": [
+    "network",
+    "storage:read",
+    "storage:write",
+    "tools:register",
+    "extension:invoke"
+  ],
+  "preferences": [
+    {
+      "name": "historyEnabled",
+      "type": "checkbox",
+      "title": "Save test history",
+      "default": true
+    },
+    {
+      "name": "historyLimit",
+      "type": "number",
+      "title": "Max history entries",
+      "default": 200
+    }
+  ],
+  "commands": [
+    {
+      "id": "test",
+      "name": "Speed Test",
+      "description": "Test your internet connection",
+      "mode": "view",
+      "component": "TestView"
+    },
+    {
+      "id": "history",
+      "name": "Speed Test History",
+      "description": "Browse past results with a trend chart",
+      "icon": "📊",
+      "mode": "view",
+      "component": "HistoryView"
+    }
+  ],
+  "tools": [
+    {
+      "id": "run-speed-test",
+      "name": "Run speed test",
+      "description": "Measure the user's current internet download speed, upload speed, and latency. Call when the user asks how fast their connection is, complains it feels slow, or asks to test their internet. Takes ~15-25 seconds; the result includes Mbps figures, ping, and a plain-English quality verdict.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "quickMode": {
+            "type": "boolean",
+            "description": "Optional. When true, runs a faster (~5s) reduced-payload test for a rough estimate. Defaults to false."
+          }
+        }
+      }
+    }
+  ],
+  "category": "utilities",
+  "platforms": [
+    "macos",
+    "windows",
+    "linux"
+  ]
+}
