@@ -1,14 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
-import {
-  translate,
-  parseGoogleResponse,
-  TranslateError,
-} from './translator';
+import { translate, parseGoogleResponse, TranslateError } from './translator';
 
-const FIX = (name: string) =>
-  readFileSync(resolve(__dirname, '../../test-fixtures', name), 'utf8');
+const FIX = (name: string) => readFileSync(resolve(__dirname, '../../test-fixtures', name), 'utf8');
 
 describe('parseGoogleResponse', () => {
   it('parses a single-sentence response', () => {
@@ -45,15 +40,13 @@ describe('parseGoogleResponse', () => {
   });
 
   it('throws TranslateError when the response is not an array', () => {
-    expect(() => parseGoogleResponse({ not: 'an array' } as unknown, 'en'))
-      .toThrow(TranslateError);
+    expect(() => parseGoogleResponse({ not: 'an array' } as unknown, 'en')).toThrow(TranslateError);
   });
 
   it('throws TranslateError when no translated segment produces text', () => {
     // shape: outer array OK, inner segments OK, but every segment has null seg[0]
     const raw = [[[null, null, null, 'romaji-only']], null, 'ja'];
-    expect(() => parseGoogleResponse(raw, 'auto'))
-      .toThrow(TranslateError);
+    expect(() => parseGoogleResponse(raw, 'auto')).toThrow(TranslateError);
   });
 });
 
@@ -90,8 +83,11 @@ describe('translate', () => {
   it('throws TranslateError on non-2xx status', async () => {
     const network = {
       fetch: vi.fn().mockResolvedValue({
-        status: 429, statusText: 'Too Many Requests', headers: {},
-        body: '', ok: false,
+        status: 429,
+        statusText: 'Too Many Requests',
+        headers: {},
+        body: '',
+        ok: false,
       }),
     };
     await expect(
@@ -102,8 +98,11 @@ describe('translate', () => {
   it('throws TranslateError on malformed JSON', async () => {
     const network = {
       fetch: vi.fn().mockResolvedValue({
-        status: 200, statusText: 'OK', headers: {},
-        body: 'not-json', ok: true,
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        body: 'not-json',
+        ok: true,
       }),
     };
     await expect(

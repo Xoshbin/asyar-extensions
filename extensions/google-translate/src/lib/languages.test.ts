@@ -1,11 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  LANGUAGES,
-  isLanguageCode,
-  isRtlLanguage,
-  labelOf,
-  type LanguageCode,
-} from './languages';
+import { LANGUAGES, isLanguageCode, isRtlLanguage, labelOf, type LanguageCode } from './languages';
 
 describe('languages', () => {
   it('has at least 40 entries', () => {

@@ -8,15 +8,15 @@
 
 The extension provides **2 commands**:
 
-| Command | Mode | What it does |
-| --- | --- | --- |
-| **Speed Test** | `view` | Test your internet connection |
+| Command                | Mode   | What it does                           |
+| ---------------------- | ------ | -------------------------------------- |
+| **Speed Test**         | `view` | Test your internet connection          |
 | **Speed Test History** | `view` | Browse past results with a trend chart |
 
 It also exposes **1 tool** to AI agents:
 
-| Tool | What the agent uses it for |
-| --- | --- |
+| Tool             | What the agent uses it for                                                                                                                                                                                                                                                                       |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `run-speed-test` | Measure the user's current internet download speed, upload speed, and latency. Call when the user asks how fast their connection is, complains it feels slow, or asks to test their internet. Takes ~15-25 seconds; the result includes Mbps figures, ping, and a plain-English quality verdict. |
 
 ## Permissions

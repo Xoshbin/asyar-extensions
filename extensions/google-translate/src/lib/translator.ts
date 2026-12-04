@@ -4,7 +4,7 @@ export type LanguageOrAuto = string;
 
 export interface TranslateOptions {
   text: string;
-  from: LanguageOrAuto;   // 'auto' or any ISO code from languages.ts
+  from: LanguageOrAuto; // 'auto' or any ISO code from languages.ts
   to: string;
   /** Optional ms timeout. Defaults to 10_000. */
   timeoutMs?: number;
@@ -19,7 +19,10 @@ export interface TranslateResult {
 }
 
 export class TranslateError extends Error {
-  constructor(message: string, public readonly cause?: unknown) {
+  constructor(
+    message: string,
+    public readonly cause?: unknown,
+  ) {
     super(message);
     this.name = 'TranslateError';
   }
@@ -55,9 +58,7 @@ export async function translate(
     throw new TranslateError('Network request failed', err);
   }
   if (!res.ok) {
-    throw new TranslateError(
-      `Google Translate HTTP ${res.status} ${res.statusText}`,
-    );
+    throw new TranslateError(`Google Translate HTTP ${res.status} ${res.statusText}`);
   }
   let raw;
   try {
@@ -68,10 +69,7 @@ export async function translate(
   return parseGoogleResponse(raw, opts.from);
 }
 
-export function parseGoogleResponse(
-  raw: unknown,
-  requestedFrom: string,
-): TranslateResult {
+export function parseGoogleResponse(raw: unknown, requestedFrom: string): TranslateResult {
   if (!Array.isArray(raw) || !Array.isArray(raw[0])) {
     throw new TranslateError('Unexpected Google Translate response shape');
   }
@@ -122,9 +120,9 @@ export function parseGoogleResponse(
     }
   }
 
-  const detected = typeof (raw as unknown[])[2] === 'string' ? ((raw as unknown[])[2] as string) : null;
-  const detectedFrom =
-    detected && requestedFrom === 'auto' ? detected : requestedFrom;
+  const detected =
+    typeof (raw as unknown[])[2] === 'string' ? ((raw as unknown[])[2] as string) : null;
+  const detectedFrom = detected && requestedFrom === 'auto' ? detected : requestedFrom;
 
   return {
     translatedText,

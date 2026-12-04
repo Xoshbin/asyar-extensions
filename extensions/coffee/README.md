@@ -8,16 +8,16 @@
 
 The extension provides **8 commands**:
 
-| Command | Mode | What it does |
-| --- | --- | --- |
-| **Caffeinate** | `background` | Prevent your computer from sleeping indefinitely |
-| **Decaffeinate** | `background` | Release the current caffeination |
-| **Toggle Caffeination** | `background` | Caffeinate if idle, decaffeinate if active |
-| **Caffeinate For** | `background` | Prevent sleep for a specified duration |
-| **Caffeinate Until** | `background` | Prevent sleep until a specified clock time (HH:mm, 24-hour) |
-| **Caffeinate While** | `view` | Prevent sleep while a selected application is running |
-| **Caffeination Status** | `background` | Show the current caffeination state |
-| **Status (Background)** | `background` | Refresh the tray item's elapsed-time label |
+| Command                 | Mode         | What it does                                                |
+| ----------------------- | ------------ | ----------------------------------------------------------- |
+| **Caffeinate**          | `background` | Prevent your computer from sleeping indefinitely            |
+| **Decaffeinate**        | `background` | Release the current caffeination                            |
+| **Toggle Caffeination** | `background` | Caffeinate if idle, decaffeinate if active                  |
+| **Caffeinate For**      | `background` | Prevent sleep for a specified duration                      |
+| **Caffeinate Until**    | `background` | Prevent sleep until a specified clock time (HH:mm, 24-hour) |
+| **Caffeinate While**    | `view`       | Prevent sleep while a selected application is running       |
+| **Caffeination Status** | `background` | Show the current caffeination state                         |
+| **Status (Background)** | `background` | Refresh the tray item's elapsed-time label                  |
 
 ## Permissions
 

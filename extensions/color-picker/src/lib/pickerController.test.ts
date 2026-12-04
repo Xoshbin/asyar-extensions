@@ -57,7 +57,12 @@ function makeStalePreferences(serverValues: Record<string, unknown>) {
 
 function fakeCanvas() {
   const ctx = { fillStyle: '', fillRect: vi.fn() };
-  return { width: 0, height: 0, getContext: vi.fn(() => ctx), toDataURL: vi.fn(() => 'data:image/png;base64,X') };
+  return {
+    width: 0,
+    height: 0,
+    getContext: vi.fn(() => ctx),
+    toDataURL: vi.fn(() => 'data:image/png;base64,X'),
+  };
 }
 
 function makeLog() {
@@ -109,7 +114,9 @@ describe('PickerController — activate', () => {
     const storage = makeStorage();
     await storage.set(
       'history',
-      JSON.stringify([{ id: 'a', hex: '#00ff00', r: 0, g: 255, b: 0, timestamp: 1, favorite: false }]),
+      JSON.stringify([
+        { id: 'a', hex: '#00ff00', r: 0, g: 255, b: 0, timestamp: 1, favorite: false },
+      ]),
     );
     const deps = buildDeps({ storage: storage as any });
     const ctrl = new PickerController(deps);

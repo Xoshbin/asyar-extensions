@@ -1,15 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import {
-  buildTranslationRows,
-  computeAccessoryButtonTitle,
-  cycleTargetLanguage,
-} from './rows';
+import { buildTranslationRows, computeAccessoryButtonTitle, cycleTargetLanguage } from './rows';
 
 describe('computeAccessoryButtonTitle', () => {
   it('formats Auto-Detect when source is auto', () => {
-    expect(computeAccessoryButtonTitle('auto', 'ckb')).toBe(
-      'Auto-Detect → Kurdish (Sorani)',
-    );
+    expect(computeAccessoryButtonTitle('auto', 'ckb')).toBe('Auto-Detect → Kurdish (Sorani)');
   });
 
   it('formats specific source language name', () => {
@@ -35,12 +29,7 @@ describe('buildTranslationRows', () => {
   it('returns empty array when forward result is null or empty', () => {
     expect(buildTranslationRows(null, null, 'auto', 'en')).toEqual([]);
     expect(
-      buildTranslationRows(
-        { translatedText: '', detectedFrom: 'en' },
-        null,
-        'auto',
-        'en',
-      ),
+      buildTranslationRows({ translatedText: '', detectedFrom: 'en' }, null, 'auto', 'en'),
     ).toEqual([]);
   });
 
@@ -109,11 +98,6 @@ describe('buildTranslationRows', () => {
     };
 
     const rows = buildTranslationRows(forward, reverse, 'auto', 'es');
-    expect(rows.map((r) => r.text)).toEqual([
-      'Hola',
-      'Hello',
-      'saludos',
-      'buenos días',
-    ]);
+    expect(rows.map((r) => r.text)).toEqual(['Hola', 'Hello', 'saludos', 'buenos días']);
   });
 });

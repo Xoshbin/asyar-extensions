@@ -4,8 +4,16 @@ import type { TableRow } from './types';
 
 function row(over: Partial<TableRow>): TableRow {
   return {
-    position: 0, team: { id: 1, name: 'T' }, playedGames: 3,
-    won: 0, draw: 0, lost: 0, points: 0, goalsFor: 0, goalsAgainst: 0, goalDifference: 0,
+    position: 0,
+    team: { id: 1, name: 'T' },
+    playedGames: 3,
+    won: 0,
+    draw: 0,
+    lost: 0,
+    points: 0,
+    goalsFor: 0,
+    goalsAgainst: 0,
+    goalDifference: 0,
     ...over,
   };
 }

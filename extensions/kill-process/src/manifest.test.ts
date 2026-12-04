@@ -1,7 +1,16 @@
 import { describe, it, expect } from 'vitest';
 import manifest from '../manifest.json';
 
-const VALID_PREF_TYPES = ['textfield', 'password', 'number', 'checkbox', 'dropdown', 'appPicker', 'file', 'directory'];
+const VALID_PREF_TYPES = [
+  'textfield',
+  'password',
+  'number',
+  'checkbox',
+  'dropdown',
+  'appPicker',
+  'file',
+  'directory',
+];
 
 describe('kill-process manifest', () => {
   it('declares the process permissions', () => {
@@ -10,7 +19,11 @@ describe('kill-process manifest', () => {
 
   it('has a single view command named "Kill Process"', () => {
     expect(manifest.commands).toHaveLength(1);
-    expect(manifest.commands[0]).toMatchObject({ id: 'kill-process', name: 'Kill Process', mode: 'view' });
+    expect(manifest.commands[0]).toMatchObject({
+      id: 'kill-process',
+      name: 'Kill Process',
+      mode: 'view',
+    });
   });
 
   it('is searchable so the launcher forwards main-search-bar input as asyar:view:search', () => {

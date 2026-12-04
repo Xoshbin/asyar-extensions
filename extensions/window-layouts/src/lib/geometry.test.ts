@@ -65,10 +65,10 @@ describe('window-layouts geometry', () => {
   });
 
   it('picks the monitor with largest overlap for window bounds', () => {
-    const idx = findMonitorIndexForBounds(
-      { x: 2000, y: 100, width: 1000, height: 800 },
-      [monitorA, monitorB],
-    );
+    const idx = findMonitorIndexForBounds({ x: 2000, y: 100, width: 1000, height: 800 }, [
+      monitorA,
+      monitorB,
+    ]);
     expect(idx).toBe(1);
   });
 

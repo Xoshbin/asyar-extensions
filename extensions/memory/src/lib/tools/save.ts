@@ -8,8 +8,7 @@ export interface SaveArgs {
 }
 
 export type SaveResult =
-  | { saved: true; id: string; total: number }
-  | { saved: false; error: string };
+  { saved: true; id: string; total: number } | { saved: false; error: string };
 
 export interface SaveDeps {
   now: () => number;

@@ -5,7 +5,11 @@ function variantLabel(b: BrowserId | { variant: string }): string {
 }
 
 function hostOf(url: string): string {
-  try { return new URL(url).host; } catch { return url; }
+  try {
+    return new URL(url).host;
+  } catch {
+    return url;
+  }
 }
 
 export function tabToResult(tab: Tab, score: number): ExtensionResult {
@@ -60,8 +64,6 @@ export function openUrlToResult(
     type: 'result',
     action: () => {},
     actionId: 'open-url',
-    actionPayload: preferred
-      ? { url: normalisedUrl, browser: preferred }
-      : { url: normalisedUrl },
+    actionPayload: preferred ? { url: normalisedUrl, browser: preferred } : { url: normalisedUrl },
   };
 }

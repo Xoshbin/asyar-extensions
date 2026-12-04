@@ -12,10 +12,6 @@
     "skipLibCheck": true,
     "types": ["svelte", "vitest/globals"]
   },
-  "include": [
-    "src/**/*.ts",
-    "src/**/*.d.ts",
-    "src/**/*.svelte"
-  ],
+  "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.svelte"],
   "exclude": ["node_modules", "dist"]
 }

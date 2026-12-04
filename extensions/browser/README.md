@@ -8,10 +8,10 @@
 
 The extension provides **2 commands**:
 
-| Command | Mode | What it does |
-| --- | --- | --- |
-| **Open URL** | `background` | Open a URL in a paired browser (or the OS default). |
-| **Browser** | `view` | Search tabs, history, bookmarks; open URLs and web searches — the browser command bar. |
+| Command      | Mode         | What it does                                                                           |
+| ------------ | ------------ | -------------------------------------------------------------------------------------- |
+| **Open URL** | `background` | Open a URL in a paired browser (or the OS default).                                    |
+| **Browser**  | `view`       | Search tabs, history, bookmarks; open URLs and web searches — the browser command bar. |
 
 ## Permissions
 

@@ -69,7 +69,7 @@ async function applyPresetCommand(presetId: string): Promise<void> {
     await feedback.showHUD(formatPresetLabel(presetId));
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
-    await feedback.showHUD(`Failed to apply layout: ${msg}`, { severity: 'error' });
+    await feedback.showHUD(`Failed to apply layout: ${msg}`);
   }
 }
 
@@ -77,7 +77,7 @@ async function restorePreviousBounds(): Promise<void> {
   try {
     const raw = await storage.get(PREVIOUS_BOUNDS_KEY);
     if (!raw) {
-      await feedback.showHUD('Nothing to restore', { severity: 'warning' });
+      await feedback.showHUD('Nothing to restore');
       return;
     }
     const prev = (typeof raw === 'string' ? JSON.parse(raw) : raw) as WindowBounds;
@@ -85,7 +85,7 @@ async function restorePreviousBounds(): Promise<void> {
     await feedback.showHUD('Restored');
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
-    await feedback.showHUD(`Failed to restore window: ${msg}`, { severity: 'error' });
+    await feedback.showHUD(`Failed to restore window: ${msg}`);
   }
 }
 
@@ -111,7 +111,7 @@ async function applyLayout(layout: WindowLayout): Promise<void> {
   ]);
 
   if (monitors.length === 0) {
-    await feedback.showHUD('No monitors detected', { severity: 'warning' });
+    await feedback.showHUD('No monitors detected');
     return;
   }
 
@@ -133,7 +133,7 @@ async function applyLayout(layout: WindowLayout): Promise<void> {
   }
 
   if (appliedCount === 0) {
-    await feedback.showHUD(`"${layout.name}": no matching open windows`, { severity: 'warning' });
+    await feedback.showHUD(`"${layout.name}": no matching open windows`);
   } else {
     await feedback.showHUD(
       `Applied "${layout.name}" (${appliedCount} window${appliedCount === 1 ? '' : 's'})`,
@@ -180,7 +180,7 @@ class WindowLayoutsExtension implements Extension {
       if (layout) {
         await applyLayout(layout);
       } else {
-        await feedback.showHUD('Layout not found', { severity: 'warning' });
+        await feedback.showHUD('Layout not found');
       }
       return { type: 'no-view' };
     }

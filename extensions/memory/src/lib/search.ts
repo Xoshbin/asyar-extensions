@@ -1,9 +1,6 @@
 import type { MemoryEntry } from '../stateKeys';
 
-export function substringMatch(
-  entries: MemoryEntry[],
-  query: string,
-): MemoryEntry[] {
+export function substringMatch(entries: MemoryEntry[], query: string): MemoryEntry[] {
   if (!query) return entries;
   const needle = query.toLowerCase();
   return entries.filter((e) => {

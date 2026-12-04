@@ -36,9 +36,7 @@ export function toMillis(input: DurationInput): number {
   const totalMs = h * 3_600_000 + m * 60_000 + s * 1000;
 
   if (totalMs <= 0) {
-    throw new DurationError(
-      'Provide at least one of hours / minutes / seconds greater than zero.',
-    );
+    throw new DurationError('Provide at least one of hours / minutes / seconds greater than zero.');
   }
   if (totalMs > MAX_MS) {
     throw new DurationError('Duration must not exceed 24 hours.');

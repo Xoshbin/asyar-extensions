@@ -7,11 +7,7 @@
   "searchable": true,
   "icon": "assets/icon.png",
   "asyarSdk": "^4.17.0",
-  "permissions": [
-    "notifications:send",
-    "clipboard:write",
-    "shell:open-url"
-  ],
+  "permissions": ["notifications:send", "clipboard:write", "shell:open-url"],
   "preferences": [
     {
       "name": "focusMinutes",
@@ -153,9 +149,5 @@
     "main": "dist/worker.js"
   },
   "category": "productivity",
-  "platforms": [
-    "macos",
-    "windows",
-    "linux"
-  ]
+  "platforms": ["macos", "windows", "linux"]
 }

@@ -8,10 +8,10 @@
 
 The extension provides **1 command** (plus dynamic commands for each saved layout):
 
-| Command | Mode | What it does |
-| --- | --- | --- |
-| **Create & Manage Window Layouts** | `view` | Visual editor for multi-app, multi-monitor window layouts. Capture open windows, drag/resize slots by percentage, and save workspaces. |
-| **\<Saved Layout\>** *(dynamic)* | `background` | Apply a saved multi-app layout silently from root search, alias, or global hotkey. |
+| Command                            | Mode         | What it does                                                                                                                           |
+| ---------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| **Create & Manage Window Layouts** | `view`       | Visual editor for multi-app, multi-monitor window layouts. Capture open windows, drag/resize slots by percentage, and save workspaces. |
+| **\<Saved Layout\>** _(dynamic)_   | `background` | Apply a saved multi-app layout silently from root search, alias, or global hotkey.                                                     |
 
 ### Platform notes
 

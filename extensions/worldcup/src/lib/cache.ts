@@ -11,7 +11,10 @@ export function isFresh<T>(env: CacheEnvelope<T> | null, ttlMs: number, now: num
 /** Sliding-window limiter. Call tryAcquire(now); false means "don't fetch". */
 export class RateLimiter {
   private hits: number[] = [];
-  constructor(private readonly limit: number, private readonly windowMs: number) {}
+  constructor(
+    private readonly limit: number,
+    private readonly windowMs: number,
+  ) {}
 
   tryAcquire(now: number): boolean {
     this.hits = this.hits.filter((t) => now - t < this.windowMs);

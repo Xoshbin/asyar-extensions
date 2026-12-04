@@ -151,9 +151,7 @@
             "description": "Country/team name, e.g. 'Brazil'."
           }
         },
-        "required": [
-          "team"
-        ]
+        "required": ["team"]
       }
     },
     {
@@ -182,9 +180,7 @@
             "description": "A team in the match, e.g. 'England'."
           }
         },
-        "required": [
-          "team"
-        ]
+        "required": ["team"]
       }
     },
     {
@@ -198,9 +194,5 @@
     }
   ],
   "category": "media",
-  "platforms": [
-    "macos",
-    "windows",
-    "linux"
-  ]
+  "platforms": ["macos", "windows", "linux"]
 }

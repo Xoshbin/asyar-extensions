@@ -9,7 +9,9 @@ function makeState(seed: Record<string, unknown> = {}) {
   }
   return {
     get: vi.fn(async (key: string) => (store.has(key) ? store.get(key) : null)),
-    set: vi.fn(async (key: string, value: unknown) => { store.set(key, value); }),
+    set: vi.fn(async (key: string, value: unknown) => {
+      store.set(key, value);
+    }),
     subscribe: vi.fn(async () => async () => {}),
   };
 }
@@ -26,7 +28,9 @@ function makePower() {
   return {
     keepAwake: vi.fn(async () => 'token-1'),
     release: vi.fn(async () => undefined),
-    list: vi.fn(async () => [] as Array<{ token: string; options: any; reason: string; createdAt: number }>),
+    list: vi.fn(
+      async () => [] as Array<{ token: string; options: any; reason: string; createdAt: number }>,
+    ),
   };
 }
 
@@ -34,7 +38,17 @@ function makeTimers() {
   return {
     schedule: vi.fn(async () => 'timer-1'),
     cancel: vi.fn(async () => undefined),
-    list: vi.fn(async () => [] as Array<{ timerId: string; extensionId: string; commandId: string; args: Record<string, unknown>; fireAt: number; createdAt: number }>),
+    list: vi.fn(
+      async () =>
+        [] as Array<{
+          timerId: string;
+          extensionId: string;
+          commandId: string;
+          args: Record<string, unknown>;
+          fireAt: number;
+          createdAt: number;
+        }>,
+    ),
   };
 }
 
@@ -93,9 +107,7 @@ function makeNotifier() {
   };
 }
 
-export function buildDeps(
-  overrides: Partial<CoffeeControllerDeps> = {},
-): CoffeeControllerDeps {
+export function buildDeps(overrides: Partial<CoffeeControllerDeps> = {}): CoffeeControllerDeps {
   return {
     state: makeState() as any,
     statusBar: makeStatusBar() as any,
@@ -138,8 +150,11 @@ describe('CoffeeController — activate', () => {
   it('hides tray when idle + hideTrayWhenIdle=true', async () => {
     const deps = buildDeps({
       preferences: makePreferences({
-        preventDisplay: true, preventSystem: true, preventDisk: true,
-        showTray: true, hideTrayWhenIdle: true,
+        preventDisplay: true,
+        preventSystem: true,
+        preventDisk: true,
+        showTray: true,
+        hideTrayWhenIdle: true,
       }) as any,
     });
     const ctrl = new CoffeeController(deps);
@@ -151,8 +166,11 @@ describe('CoffeeController — activate', () => {
   it('never registers the tray when showTray=false, even while caffeinated', async () => {
     const deps = buildDeps({
       preferences: makePreferences({
-        preventDisplay: true, preventSystem: true, preventDisk: true,
-        showTray: false, hideTrayWhenIdle: false,
+        preventDisplay: true,
+        preventSystem: true,
+        preventDisk: true,
+        showTray: false,
+        hideTrayWhenIdle: false,
       }) as any,
     });
     const ctrl = new CoffeeController(deps);
@@ -275,15 +293,25 @@ describe('CoffeeController — decaffeinate', () => {
   it('cancels the pending timer when leaving timed mode', async () => {
     const seeded = makeState({
       state: {
-        mode: 'timed', token: 'tok', startedAt: 0,
-        expiresAt: 9_999_999_999, timerId: 'timer-abc',
+        mode: 'timed',
+        token: 'tok',
+        startedAt: 0,
+        expiresAt: 9_999_999_999,
+        timerId: 'timer-abc',
       },
     });
     const power = makePower();
     power.list = vi.fn(async () => [{ token: 'tok', options: {}, reason: '', createdAt: 0 }]);
     const timers = makeTimers();
     timers.list = vi.fn(async () => [
-      { timerId: 'timer-abc', extensionId: 'org.asyar.coffee', commandId: 'decaffeinate', args: {}, fireAt: 9_999_999_999, createdAt: 0 },
+      {
+        timerId: 'timer-abc',
+        extensionId: 'org.asyar.coffee',
+        commandId: 'decaffeinate',
+        args: {},
+        fireAt: 9_999_999_999,
+        createdAt: 0,
+      },
     ]);
     const deps = buildDeps({ state: seeded as any, power: power as any, timers: timers as any });
     const ctrl = new CoffeeController(deps);
@@ -311,7 +339,9 @@ describe('CoffeeController — caffeinateFor', () => {
       args: { reason: 'expired' },
     });
     expect(ctrl.getState()).toMatchObject({
-      mode: 'timed', token: 'token-1', timerId: 'timer-1',
+      mode: 'timed',
+      token: 'token-1',
+      timerId: 'timer-1',
       expiresAt: 1_000_000 + 30 * 60 * 1000,
     });
   });
@@ -496,7 +526,11 @@ describe('CoffeeController — reconcile on activate', () => {
     const deps = buildDeps({
       state: makeState({
         state: {
-          mode: 'timed', token: 'live-tok', startedAt: 0, expiresAt: 10, timerId: 'gone',
+          mode: 'timed',
+          token: 'live-tok',
+          startedAt: 0,
+          expiresAt: 10,
+          timerId: 'gone',
         },
       }) as any,
       power: power as any,
@@ -516,8 +550,11 @@ describe('CoffeeController — reconcile on activate', () => {
     const deps = buildDeps({
       state: makeState({
         state: {
-          mode: 'while-app', token: 'live-tok', startedAt: 0,
-          bundleId: 'com.apple.Safari', appName: 'Safari',
+          mode: 'while-app',
+          token: 'live-tok',
+          startedAt: 0,
+          bundleId: 'com.apple.Safari',
+          appName: 'Safari',
         },
       }) as any,
       power: power as any,
@@ -539,8 +576,11 @@ describe('CoffeeController — reconcile on activate', () => {
     const deps = buildDeps({
       state: makeState({
         state: {
-          mode: 'while-app', token: 'live-tok', startedAt: 0,
-          bundleId: 'com.apple.Safari', appName: 'Safari',
+          mode: 'while-app',
+          token: 'live-tok',
+          startedAt: 0,
+          bundleId: 'com.apple.Safari',
+          appName: 'Safari',
         },
       }) as any,
       power: power as any,

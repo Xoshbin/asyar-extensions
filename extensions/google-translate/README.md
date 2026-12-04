@@ -8,16 +8,16 @@
 
 The extension provides **3 commands**:
 
-| Command | Mode | What it does |
-| --- | --- | --- |
-| **Translate** | `view` | Open an interactive translation view. Type in the launcher to translate. |
-| **Translate Selection** | `view` | Translate whatever text is selected in the frontmost app. |
-| **Translation History** | `view` | Browse, repeat, pin past translations. |
+| Command                 | Mode   | What it does                                                             |
+| ----------------------- | ------ | ------------------------------------------------------------------------ |
+| **Translate**           | `view` | Open an interactive translation view. Type in the launcher to translate. |
+| **Translate Selection** | `view` | Translate whatever text is selected in the frontmost app.                |
+| **Translation History** | `view` | Browse, repeat, pin past translations.                                   |
 
 It also exposes **1 tool** to AI agents:
 
-| Tool | What the agent uses it for |
-| --- | --- |
+| Tool        | What the agent uses it for                                                                                                                                                                                                                                                                                                            |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `translate` | Translate a piece of text to the requested target language using Google Translate. Call this when the user asks to translate text, asks what something means in another language, or writes content that needs to be rendered in another language. Returns the translation and, when source was 'auto', the detected source language. |
 
 ## Permissions

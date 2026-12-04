@@ -1467,17 +1467,10 @@
             "description": "Optional source language ISO code. Omit or pass 'auto' to let Google detect."
           }
         },
-        "required": [
-          "text",
-          "to"
-        ]
+        "required": ["text", "to"]
       }
     }
   ],
   "category": "productivity",
-  "platforms": [
-    "macos",
-    "windows",
-    "linux"
-  ]
+  "platforms": ["macos", "windows", "linux"]
 }

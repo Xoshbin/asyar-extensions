@@ -8,8 +8,14 @@ import manifest from '../manifest.json';
 // silently skips the extension at discovery time. "text" is NOT valid — a
 // text field is "textfield".
 const VALID_PREFERENCE_TYPES = new Set([
-  'textfield', 'password', 'number', 'checkbox',
-  'dropdown', 'appPicker', 'file', 'directory',
+  'textfield',
+  'password',
+  'number',
+  'checkbox',
+  'dropdown',
+  'appPicker',
+  'file',
+  'directory',
 ]);
 
 describe('manifest preferences', () => {

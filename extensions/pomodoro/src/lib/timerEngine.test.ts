@@ -68,7 +68,9 @@ class ManualScheduler implements Scheduler {
   }
 }
 
-interface Clock { now: number }
+interface Clock {
+  now: number;
+}
 
 const BASE_PREFS = {
   focusMinutes: 25,
@@ -234,10 +236,10 @@ describe('TimerEngine — phase completion + history + notifications', () => {
   it('returns to focus after a break, with sessionsCompleted preserved', async () => {
     const { engine, scheduler } = makeEngine({ autoStartBreaks: true });
     await engine.init();
-    await engine.start();                 // focus begins
-    await scheduler.fire();                // focus completes → break begins
+    await engine.start(); // focus begins
+    await scheduler.fire(); // focus completes → break begins
     expect(engine.getState().phase).toBe('short-break');
-    await scheduler.fire();                // break completes → focus at idle
+    await scheduler.fire(); // break completes → focus at idle
     const s = engine.getState();
     expect(s.phase).toBe('focus');
     expect(s.sessionsCompleted).toBe(1);
@@ -251,10 +253,10 @@ describe('TimerEngine — phase completion + history + notifications', () => {
       sessionsBeforeLongBreak: 2,
     });
     await engine.init();
-    await engine.start();              // F1
-    await scheduler.fire();             // → short-break
-    await scheduler.fire();             // → F2
-    await scheduler.fire();             // F2 done → long-break (sessionsCompleted=2, 2 % 2 === 0)
+    await engine.start(); // F1
+    await scheduler.fire(); // → short-break
+    await scheduler.fire(); // → F2
+    await scheduler.fire(); // F2 done → long-break (sessionsCompleted=2, 2 % 2 === 0)
     const s = engine.getState();
     expect(s.phase).toBe('long-break');
     expect(s.sessionsCompleted).toBe(2);

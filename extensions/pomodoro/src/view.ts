@@ -52,8 +52,7 @@ class PomodoroViewExtension implements Extension {
 const extensionId =
   window.location.hostname === 'localhost' ||
   window.location.hostname === 'asyar-extension.localhost'
-    ? window.location.pathname.split('/').filter(Boolean)[0] ||
-      'org.asyar.pomodoro'
+    ? window.location.pathname.split('/').filter(Boolean)[0] || 'org.asyar.pomodoro'
     : window.location.hostname || 'org.asyar.pomodoro';
 
 const context = new ExtensionContext();

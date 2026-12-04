@@ -10,13 +10,7 @@
   "background": {
     "main": "dist/worker.js"
   },
-  "permissions": [
-    "network",
-    "storage:read",
-    "storage:write",
-    "tools:register",
-    "extension:invoke"
-  ],
+  "permissions": ["network", "storage:read", "storage:write", "tools:register", "extension:invoke"],
   "preferences": [
     {
       "name": "historyEnabled",
@@ -65,9 +59,5 @@
     }
   ],
   "category": "utilities",
-  "platforms": [
-    "macos",
-    "windows",
-    "linux"
-  ]
+  "platforms": ["macos", "windows", "linux"]
 }

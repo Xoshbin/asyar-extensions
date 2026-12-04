@@ -26,7 +26,10 @@ describe('manifest permissions contract', () => {
     for (const [api, perm] of Object.entries(PERMISSION_FOR_API)) {
       const re = new RegExp(`\\.${api}\\s*\\(`);
       if (re.test(extensionSrc)) {
-        expect(declared, `extension calls ${api} but manifest does not declare "${perm}"`).toContain(perm);
+        expect(
+          declared,
+          `extension calls ${api} but manifest does not declare "${perm}"`,
+        ).toContain(perm);
       }
     }
   });
@@ -36,8 +39,11 @@ describe('manifest permissions contract', () => {
       const apisForPerm = Object.entries(PERMISSION_FOR_API)
         .filter(([, p]) => p === perm)
         .map(([api]) => api);
-      const usedAny = apisForPerm.some(api => new RegExp(`\\.${api}\\s*\\(`).test(extensionSrc));
-      expect(usedAny, `manifest declares "${perm}" but extension uses none of ${apisForPerm.join(', ')}`).toBe(true);
+      const usedAny = apisForPerm.some((api) => new RegExp(`\\.${api}\\s*\\(`).test(extensionSrc));
+      expect(
+        usedAny,
+        `manifest declares "${perm}" but extension uses none of ${apisForPerm.join(', ')}`,
+      ).toBe(true);
     }
   });
 

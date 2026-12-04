@@ -42,8 +42,7 @@ class BrowserViewExtension implements Extension {
 const extensionId =
   window.location.hostname === 'localhost' ||
   window.location.hostname === 'asyar-extension.localhost'
-    ? window.location.pathname.split('/').filter(Boolean)[0] ||
-      'org.asyar.browser'
+    ? window.location.pathname.split('/').filter(Boolean)[0] || 'org.asyar.browser'
     : window.location.hostname || 'org.asyar.browser';
 
 const context = new ExtensionContext();

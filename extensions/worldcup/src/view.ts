@@ -1,10 +1,10 @@
 import { mount } from 'svelte';
 import { ExtensionContext, registerIconElement } from 'asyar-sdk/view';
 import type { IActionService } from 'asyar-sdk/contracts';
-import TodayView     from './views/TodayView.svelte';
-import ScheduleView  from './views/ScheduleView.svelte';
+import TodayView from './views/TodayView.svelte';
+import ScheduleView from './views/ScheduleView.svelte';
 import StandingsView from './views/StandingsView.svelte';
-import BracketView   from './views/BracketView.svelte';
+import BracketView from './views/BracketView.svelte';
 import FollowTeamView from './views/FollowTeamView.svelte';
 
 // On-screen error reporter — surface uncaught errors/rejections in the panel
@@ -40,13 +40,20 @@ const target = document.getElementById('app')!;
 const props = { context, actions, extensionId } as Record<string, unknown>;
 
 const views: Record<string, typeof TodayView> = {
-  TodayView, ScheduleView, StandingsView, BracketView, FollowTeamView,
+  TodayView,
+  ScheduleView,
+  StandingsView,
+  BracketView,
+  FollowTeamView,
 };
 mount(views[viewName] ?? TodayView, { target, props });
 
 function resolveExtensionId(): string {
   const fallback = 'org.asyar.worldcup';
-  if (window.location.hostname === 'localhost' || window.location.hostname === 'asyar-extension.localhost') {
+  if (
+    window.location.hostname === 'localhost' ||
+    window.location.hostname === 'asyar-extension.localhost'
+  ) {
     return window.location.pathname.split('/').filter(Boolean)[0] || fallback;
   }
   return window.location.hostname || fallback;

@@ -38,9 +38,7 @@ export function formatTimeRange(completedAt: number, durationMinutes: number): s
 }
 
 export function calculateStreak(history: readonly HistoryEntry[], now: number): number {
-  const completedFocus = history.filter(
-    (h) => h.phase === 'focus' && !h.wasInterrupted,
-  );
+  const completedFocus = history.filter((h) => h.phase === 'focus' && !h.wasInterrupted);
   if (completedFocus.length === 0) return 0;
 
   const dateKey = (ts: number): string => {

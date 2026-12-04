@@ -8,8 +8,8 @@
 
 The extension provides **1 command**:
 
-| Command | Mode | What it does |
-| --- | --- | --- |
+| Command        | Mode   | What it does                  |
+| -------------- | ------ | ----------------------------- |
 | **Tauri Docs** | `view` | Browse Tauri v2 documentation |
 
 ## Permissions

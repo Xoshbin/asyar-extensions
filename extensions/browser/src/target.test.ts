@@ -6,7 +6,7 @@ const arc: BrowserKey = { family: 'chromium', variant: 'arc' };
 const brave: BrowserKey = { family: 'chromium', variant: 'brave' };
 
 describe('resolveOpenTarget', () => {
-  it('most-recent → the bridge\'s last-active browser', () => {
+  it("most-recent → the bridge's last-active browser", () => {
     const t = resolveOpenTarget('most-recent', { mostRecent: arc, paired: [arc, brave] });
     expect(t).toEqual({ family: 'chromium', variant: 'arc', profileId: 'Default' });
   });

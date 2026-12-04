@@ -23,9 +23,7 @@ export function isActive(state: CoffeeState): boolean {
   return state.mode !== 'idle';
 }
 
-export function isTimed(
-  state: CoffeeState,
-): state is Extract<CoffeeState, { mode: 'timed' }> {
+export function isTimed(state: CoffeeState): state is Extract<CoffeeState, { mode: 'timed' }> {
   return state.mode === 'timed';
 }
 

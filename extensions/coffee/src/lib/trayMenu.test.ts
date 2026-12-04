@@ -1,10 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  renderTrayMenu,
-  trayTitle,
-  TRAY_ITEM_ID,
-  type TrayPrefs,
-} from './trayMenu';
+import { renderTrayMenu, trayTitle, TRAY_ITEM_ID, type TrayPrefs } from './trayMenu';
 import type { CoffeeState } from './caffeineState';
 
 const DEFAULT_PREFS: TrayPrefs = { showTray: true, hideTrayWhenIdle: false };
@@ -21,7 +16,11 @@ describe('trayTitle', () => {
 
   it('timed (1h remaining) → starts with "☕ " and includes "1h"', () => {
     const state: CoffeeState = {
-      mode: 'timed', token: 't', startedAt: 0, expiresAt: 3_600_000, timerId: 'x',
+      mode: 'timed',
+      token: 't',
+      startedAt: 0,
+      expiresAt: 3_600_000,
+      timerId: 'x',
     };
     const result = trayTitle(state, 0);
     expect(result).toBeDefined();
@@ -31,8 +30,11 @@ describe('trayTitle', () => {
 
   it('while-app shows elapsed duration', () => {
     const state: CoffeeState = {
-      mode: 'while-app', token: 't', startedAt: 0,
-      bundleId: 'com.apple.Safari', appName: 'Safari',
+      mode: 'while-app',
+      token: 't',
+      startedAt: 0,
+      bundleId: 'com.apple.Safari',
+      appName: 'Safari',
     };
     expect(trayTitle(state, 4_980_000)).toBe('☕ 1h 23m');
   });
@@ -41,12 +43,16 @@ describe('trayTitle', () => {
 describe('trayMenu.renderTrayMenu', () => {
   it('returns null when showTray=false, regardless of state', () => {
     const state: CoffeeState = { mode: 'indefinite', token: 't', startedAt: 0 };
-    expect(renderTrayMenu({ mode: 'idle' }, { showTray: false, hideTrayWhenIdle: false }, 0)).toBeNull();
+    expect(
+      renderTrayMenu({ mode: 'idle' }, { showTray: false, hideTrayWhenIdle: false }, 0),
+    ).toBeNull();
     expect(renderTrayMenu(state, { showTray: false, hideTrayWhenIdle: false }, 0)).toBeNull();
   });
 
   it('returns null when idle and hideTrayWhenIdle=true', () => {
-    expect(renderTrayMenu({ mode: 'idle' }, { showTray: true, hideTrayWhenIdle: true }, 0)).toBeNull();
+    expect(
+      renderTrayMenu({ mode: 'idle' }, { showTray: true, hideTrayWhenIdle: true }, 0),
+    ).toBeNull();
   });
 
   it('returns a visible top-level item when idle and hideTrayWhenIdle=false', () => {
@@ -84,7 +90,11 @@ describe('trayMenu.renderTrayMenu', () => {
 
   it('timed mode includes remaining-time line', () => {
     const state: CoffeeState = {
-      mode: 'timed', token: 't', startedAt: 0, expiresAt: 3_600_000, timerId: 'x',
+      mode: 'timed',
+      token: 't',
+      startedAt: 0,
+      expiresAt: 3_600_000,
+      timerId: 'x',
     };
     const item = renderTrayMenu(state, DEFAULT_PREFS, 0)!;
     expect(item.text).toContain('1h');
@@ -96,8 +106,11 @@ describe('trayMenu.renderTrayMenu', () => {
 
   it('while-app mode includes the app name', () => {
     const state: CoffeeState = {
-      mode: 'while-app', token: 't', startedAt: 0,
-      bundleId: 'com.apple.Safari', appName: 'Safari',
+      mode: 'while-app',
+      token: 't',
+      startedAt: 0,
+      bundleId: 'com.apple.Safari',
+      appName: 'Safari',
     };
     const item = renderTrayMenu(state, DEFAULT_PREFS, 0)!;
     expect(item.text).toContain('Safari');

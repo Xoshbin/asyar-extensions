@@ -4,10 +4,19 @@ import type { Match } from './types';
 
 function m(over: Partial<Match>): Match {
   return {
-    id: 1, utcDate: '2026-06-11T18:00:00Z', status: 'TIMED', stage: 'GROUP_STAGE',
-    group: 'GROUP_A', matchday: 1,
-    homeTeam: { id: 1, name: 'Home' }, awayTeam: { id: 2, name: 'Away' },
-    score: { winner: null, fullTime: { home: null, away: null }, halfTime: { home: null, away: null } },
+    id: 1,
+    utcDate: '2026-06-11T18:00:00Z',
+    status: 'TIMED',
+    stage: 'GROUP_STAGE',
+    group: 'GROUP_A',
+    matchday: 1,
+    homeTeam: { id: 1, name: 'Home' },
+    awayTeam: { id: 2, name: 'Away' },
+    score: {
+      winner: null,
+      fullTime: { home: null, away: null },
+      halfTime: { home: null, away: null },
+    },
     ...over,
   };
 }

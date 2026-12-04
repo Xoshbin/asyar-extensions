@@ -1,8 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import {
-  fixturesRequest, standingsRequest, teamsRequest,
-  parseMatches, parseStandings, parseTeams,
-  statusFromShort, stageFromRound, groupFromRound,
+  fixturesRequest,
+  standingsRequest,
+  teamsRequest,
+  parseMatches,
+  parseStandings,
+  parseTeams,
+  statusFromShort,
+  stageFromRound,
+  groupFromRound,
 } from './api';
 
 const KEY = 'test-key-abc';
@@ -62,14 +68,19 @@ describe('statusFromShort', () => {
 // ─── stageFromRound ───────────────────────────────────────────────────────
 
 describe('stageFromRound', () => {
-  it('"Group A - 1" → GROUP_STAGE', () => expect(stageFromRound('Group A - 1')).toBe('GROUP_STAGE'));
-  it('"group stage" → GROUP_STAGE', () => expect(stageFromRound('group stage')).toBe('GROUP_STAGE'));
+  it('"Group A - 1" → GROUP_STAGE', () =>
+    expect(stageFromRound('Group A - 1')).toBe('GROUP_STAGE'));
+  it('"group stage" → GROUP_STAGE', () =>
+    expect(stageFromRound('group stage')).toBe('GROUP_STAGE'));
   it('"Round of 16" → LAST_16', () => expect(stageFromRound('Round of 16')).toBe('LAST_16'));
   it('"8th Finals" → LAST_16', () => expect(stageFromRound('8th Finals')).toBe('LAST_16'));
-  it('"Quarter-Finals" → QUARTER_FINALS', () => expect(stageFromRound('Quarter-Finals')).toBe('QUARTER_FINALS'));
-  it('"Semi-Finals" → SEMI_FINALS', () => expect(stageFromRound('Semi-Finals')).toBe('SEMI_FINALS'));
+  it('"Quarter-Finals" → QUARTER_FINALS', () =>
+    expect(stageFromRound('Quarter-Finals')).toBe('QUARTER_FINALS'));
+  it('"Semi-Finals" → SEMI_FINALS', () =>
+    expect(stageFromRound('Semi-Finals')).toBe('SEMI_FINALS'));
   it('"3rd Place" → THIRD_PLACE', () => expect(stageFromRound('3rd Place')).toBe('THIRD_PLACE'));
-  it('"Third Place" → THIRD_PLACE', () => expect(stageFromRound('Third Place')).toBe('THIRD_PLACE'));
+  it('"Third Place" → THIRD_PLACE', () =>
+    expect(stageFromRound('Third Place')).toBe('THIRD_PLACE'));
   it('"Final" → FINAL', () => expect(stageFromRound('Final')).toBe('FINAL'));
   it('"The Final" → FINAL', () => expect(stageFromRound('The Final')).toBe('FINAL'));
   it('empty string → GROUP_STAGE', () => expect(stageFromRound('')).toBe('GROUP_STAGE'));
@@ -96,14 +107,14 @@ const GROUP_FIXTURE = {
   league: { id: 1, season: 2026, round: 'Group A - 1' },
   teams: {
     home: { id: 967, name: 'Brazil', logo: 'https://example.com/bra.png', winner: true },
-    away: { id: 968, name: 'Spain',  logo: 'https://example.com/esp.png', winner: false },
+    away: { id: 968, name: 'Spain', logo: 'https://example.com/esp.png', winner: false },
   },
   goals: { home: 2, away: 1 },
   score: {
     halftime: { home: 1, away: 0 },
-    fulltime:  { home: 2, away: 1 },
+    fulltime: { home: 2, away: 1 },
     extratime: { home: null, away: null },
-    penalty:   { home: null, away: null },
+    penalty: { home: null, away: null },
   },
 };
 
@@ -121,9 +132,9 @@ const KNOCKOUT_FIXTURE = {
   goals: { home: null, away: null },
   score: {
     halftime: { home: null, away: null },
-    fulltime:  { home: null, away: null },
+    fulltime: { home: null, away: null },
     extratime: { home: null, away: null },
-    penalty:   { home: null, away: null },
+    penalty: { home: null, away: null },
   },
 };
 
@@ -136,14 +147,14 @@ const LIVE_FIXTURE = {
   league: { id: 1, season: 2026, round: 'Group B - 2' },
   teams: {
     home: { id: 100, name: 'Germany', logo: 'https://example.com/ger.png', winner: null },
-    away: { id: 101, name: 'France',  logo: 'https://example.com/fra.png', winner: null },
+    away: { id: 101, name: 'France', logo: 'https://example.com/fra.png', winner: null },
   },
   goals: { home: 1, away: 0 },
   score: {
     halftime: { home: null, away: null },
-    fulltime:  { home: null, away: null },
+    fulltime: { home: null, away: null },
     extratime: { home: null, away: null },
-    penalty:   { home: null, away: null },
+    penalty: { home: null, away: null },
   },
 };
 
@@ -156,14 +167,14 @@ const HT_FIXTURE = {
   league: { id: 1, season: 2026, round: 'Group C - 1' },
   teams: {
     home: { id: 200, name: 'Argentina', logo: '', winner: null },
-    away: { id: 201, name: 'Mexico',    logo: '', winner: null },
+    away: { id: 201, name: 'Mexico', logo: '', winner: null },
   },
   goals: { home: 1, away: 1 },
   score: {
     halftime: { home: 1, away: 1 },
-    fulltime:  { home: null, away: null },
+    fulltime: { home: null, away: null },
     extratime: { home: null, away: null },
-    penalty:   { home: null, away: null },
+    penalty: { home: null, away: null },
   },
 };
 
@@ -188,7 +199,7 @@ describe('parseMatches', () => {
     expect(m.group).toBe('GROUP_A');
     expect(m.matchday).toBeNull();
     expect(m.homeTeam).toEqual({ id: 967, name: 'Brazil', crest: 'https://example.com/bra.png' });
-    expect(m.awayTeam).toEqual({ id: 968, name: 'Spain',  crest: 'https://example.com/esp.png' });
+    expect(m.awayTeam).toEqual({ id: 968, name: 'Spain', crest: 'https://example.com/esp.png' });
     expect(m.score.fullTime).toEqual({ home: 2, away: 1 });
     expect(m.score.halfTime).toEqual({ home: 1, away: 0 });
     expect(m.score.winner).toBe('HOME_TEAM');
@@ -258,7 +269,10 @@ describe('parseMatches', () => {
   it('DRAW winner when both winner=false and status is FINISHED', () => {
     const drawFixture = {
       ...GROUP_FIXTURE,
-      fixture: { ...GROUP_FIXTURE.fixture, status: { long: 'Match Finished', short: 'FT', elapsed: 90 } },
+      fixture: {
+        ...GROUP_FIXTURE.fixture,
+        status: { long: 'Match Finished', short: 'FT', elapsed: 90 },
+      },
       teams: {
         home: { id: 10, name: 'USA', logo: '', winner: false as const },
         away: { id: 11, name: 'England', logo: '', winner: false as const },
@@ -383,13 +397,29 @@ function makeTeamsBody(...teams: object[]): string {
 describe('parseTeams', () => {
   it('maps team items correctly', () => {
     const body = makeTeamsBody(
-      { team: { id: 2384, name: 'Brazil', code: 'BRA', logo: 'https://example.com/bra.png' }, venue: {} },
-      { team: { id: 2385, name: 'Spain',  code: 'ESP', logo: 'https://example.com/esp.png' }, venue: {} },
+      {
+        team: { id: 2384, name: 'Brazil', code: 'BRA', logo: 'https://example.com/bra.png' },
+        venue: {},
+      },
+      {
+        team: { id: 2385, name: 'Spain', code: 'ESP', logo: 'https://example.com/esp.png' },
+        venue: {},
+      },
     );
     const teams = parseTeams(body);
     expect(teams).toHaveLength(2);
-    expect(teams[0]).toEqual({ id: 2384, name: 'Brazil', tla: 'BRA', crest: 'https://example.com/bra.png' });
-    expect(teams[1]).toEqual({ id: 2385, name: 'Spain',  tla: 'ESP', crest: 'https://example.com/esp.png' });
+    expect(teams[0]).toEqual({
+      id: 2384,
+      name: 'Brazil',
+      tla: 'BRA',
+      crest: 'https://example.com/bra.png',
+    });
+    expect(teams[1]).toEqual({
+      id: 2385,
+      name: 'Spain',
+      tla: 'ESP',
+      crest: 'https://example.com/esp.png',
+    });
   });
 
   it('returns [] when response is empty', () => {

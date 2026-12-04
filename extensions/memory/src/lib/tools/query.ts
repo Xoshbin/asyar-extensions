@@ -1,8 +1,4 @@
-import {
-  SEARCH_DEFAULT_LIMIT,
-  SEARCH_MAX_LIMIT,
-  type MemoryEntry,
-} from '../../stateKeys';
+import { SEARCH_DEFAULT_LIMIT, SEARCH_MAX_LIMIT, type MemoryEntry } from '../../stateKeys';
 import { substringMatch } from '../search';
 
 export interface QueryArgs {
@@ -30,9 +26,7 @@ export function query(
 
 function clampLimit(raw: unknown): number {
   const n =
-    typeof raw === 'number' && Number.isFinite(raw)
-      ? Math.floor(raw)
-      : SEARCH_DEFAULT_LIMIT;
+    typeof raw === 'number' && Number.isFinite(raw) ? Math.floor(raw) : SEARCH_DEFAULT_LIMIT;
   if (n < 1) return SEARCH_DEFAULT_LIMIT;
   return Math.min(n, SEARCH_MAX_LIMIT);
 }

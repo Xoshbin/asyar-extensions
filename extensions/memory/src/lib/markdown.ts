@@ -2,10 +2,7 @@ import type { MemoryEntry } from '../stateKeys';
 
 export function toMarkdown(entries: MemoryEntry[], now: Date): string {
   const header =
-    `---\n` +
-    `exported_at: ${now.toISOString()}\n` +
-    `count: ${entries.length}\n` +
-    `---\n\n`;
+    `---\n` + `exported_at: ${now.toISOString()}\n` + `count: ${entries.length}\n` + `---\n\n`;
 
   const body = entries.map(renderEntry).join('\n\n');
   return header + body + (body ? '\n' : '');

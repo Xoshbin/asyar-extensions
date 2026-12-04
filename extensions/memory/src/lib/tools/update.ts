@@ -15,9 +15,7 @@ export interface UpdateArgs {
   tags?: unknown;
 }
 
-export type UpdateResult =
-  | { updated: true; id: string }
-  | { updated: false; error: string };
+export type UpdateResult = { updated: true; id: string } | { updated: false; error: string };
 
 export function update(
   entries: MemoryEntry[],

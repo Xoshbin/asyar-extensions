@@ -11,10 +11,7 @@
   "background": {
     "main": "dist/worker.js"
   },
-  "permissions": [
-    "process:read",
-    "process:kill"
-  ],
+  "permissions": ["process:read", "process:kill"],
   "preferences": [
     {
       "name": "autoRefreshMs",
@@ -75,9 +72,5 @@
     }
   ],
   "category": "system",
-  "platforms": [
-    "macos",
-    "windows",
-    "linux"
-  ]
+  "platforms": ["macos", "windows", "linux"]
 }

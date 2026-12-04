@@ -26,7 +26,7 @@ interface Logger {
 export async function fetchDocContent(
   url: string,
   network: INetworkService,
-  logger?: any
+  logger?: any,
 ): Promise<string | null> {
   const cached = contentCache.get(url);
   if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
@@ -37,13 +37,15 @@ export async function fetchDocContent(
     const response = await network.fetch(url, {
       method: 'GET',
       headers: {
-        'Accept': 'text/html'
+        Accept: 'text/html',
       },
       timeout: 20000,
     });
 
     if (!response.ok) {
-      logger?.error(`fetchDocContent returned !ok: ${response.status} ${response.statusText} for ${url}`);
+      logger?.error(
+        `fetchDocContent returned !ok: ${response.status} ${response.statusText} for ${url}`,
+      );
       return null;
     }
 
@@ -68,9 +70,9 @@ function parseDocHtml(rawHtml: string): string {
   // Select main content area BEFORE removing anything, so aggressive cleanup
   // cannot destroy the element we are trying to find.
   const selectors = [
-    'article.sl-content-body',   // Starlight v2 article wrapper
+    'article.sl-content-body', // Starlight v2 article wrapper
     'main .content',
-    '[data-pagefind-body]',      // Pagefind-indexed body (Starlight marks this)
+    '[data-pagefind-body]', // Pagefind-indexed body (Starlight marks this)
     'main',
     '.content',
   ];
@@ -88,11 +90,12 @@ function parseDocHtml(rawHtml: string): string {
 
   // Remove noise elements from WITHIN the selected content only,
   // so we never accidentally remove the content container itself.
-  main.querySelectorAll('nav, header, footer, aside, script, style, [data-pagefind-ignore]')
-    .forEach(el => el.remove());
+  main
+    .querySelectorAll('nav, header, footer, aside, script, style, [data-pagefind-ignore]')
+    .forEach((el) => el.remove());
 
   // Fix relative URLs so links work when rendered inside the extension
-  main.querySelectorAll('a[href]').forEach(a => {
+  main.querySelectorAll('a[href]').forEach((a) => {
     const absolute = resolveUrl(a.getAttribute('href'));
     if (absolute) {
       a.setAttribute('href', absolute);
@@ -106,7 +109,7 @@ function parseDocHtml(rawHtml: string): string {
   // let `resolveDocImages` fetch it through the `network` permission once the
   // HTML is mounted. Removing `src` keeps the webview from attempting — and
   // logging — a blocked request.
-  main.querySelectorAll('img').forEach(img => {
+  main.querySelectorAll('img').forEach((img) => {
     const absolute = resolveUrl(img.getAttribute('src'));
     img.removeAttribute('src');
     img.removeAttribute('srcset');
@@ -142,7 +145,7 @@ export async function resolveDocImages(
   root: HTMLElement,
   network: INetworkService,
   openExternally: (url: string) => void,
-  logger?: Logger
+  logger?: Logger,
 ): Promise<void> {
   const queue = Array.from(root.querySelectorAll<HTMLImageElement>('img[data-doc-image]'));
   if (queue.length === 0) return;
@@ -162,14 +165,14 @@ export async function resolveDocImages(
   };
 
   await Promise.all(
-    Array.from({ length: Math.min(IMAGE_CONCURRENCY, queue.length) }, () => worker())
+    Array.from({ length: Math.min(IMAGE_CONCURRENCY, queue.length) }, () => worker()),
   );
 }
 
 async function fetchImage(
   url: string,
   network: INetworkService,
-  logger?: Logger
+  logger?: Logger,
 ): Promise<string | null> {
   const cached = imageCache.get(url);
   if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
@@ -179,7 +182,7 @@ async function fetchImage(
   try {
     const response = await network.fetch(url, {
       method: 'GET',
-      headers: { 'Accept': 'image/*' },
+      headers: { Accept: 'image/*' },
       timeout: 20000,
     });
     if (!response.ok) {
@@ -206,9 +209,7 @@ async function fetchImage(
 }
 
 function imageMime(headers: Record<string, string> | undefined): string | null {
-  const entry = Object.entries(headers ?? {}).find(
-    ([key]) => key.toLowerCase() === 'content-type'
-  );
+  const entry = Object.entries(headers ?? {}).find(([key]) => key.toLowerCase() === 'content-type');
   const mime = entry?.[1]?.split(';')[0].trim().toLowerCase() ?? '';
   return mime.startsWith('image/') ? mime : null;
 }
@@ -216,7 +217,7 @@ function imageMime(headers: Record<string, string> | undefined): string | null {
 function replaceWithChip(
   img: HTMLImageElement,
   url: string,
-  openExternally: (url: string) => void
+  openExternally: (url: string) => void,
 ): void {
   const fileName = url.split(/[?#]/)[0].split('/').pop() ?? '';
   const label = img.getAttribute('alt')?.trim() || fileName || 'Image';

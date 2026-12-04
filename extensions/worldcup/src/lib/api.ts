@@ -1,7 +1,7 @@
 import type { Match, MatchStatus, Stage, StandingGroup, Team } from './types';
 
 const BASE = 'https://v3.football.api-sports.io';
-const WC_LEAGUE = 1;            // FIFA World Cup
+const WC_LEAGUE = 1; // FIFA World Cup
 export const DEFAULT_SEASON = 2026;
 
 export interface ApiRequest {
@@ -16,9 +16,12 @@ function req(path: string, apiKey: string, season: number): ApiRequest {
   };
 }
 
-export const fixturesRequest  = (apiKey: string, season: number): ApiRequest => req('/fixtures',  apiKey, season);
-export const standingsRequest = (apiKey: string, season: number): ApiRequest => req('/standings', apiKey, season);
-export const teamsRequest     = (apiKey: string, season: number): ApiRequest => req('/teams',     apiKey, season);
+export const fixturesRequest = (apiKey: string, season: number): ApiRequest =>
+  req('/fixtures', apiKey, season);
+export const standingsRequest = (apiKey: string, season: number): ApiRequest =>
+  req('/standings', apiKey, season);
+export const teamsRequest = (apiKey: string, season: number): ApiRequest =>
+  req('/teams', apiKey, season);
 
 // ─── Error-aware unwrap ────────────────────────────────────────────────────
 
@@ -28,14 +31,18 @@ export const teamsRequest     = (apiKey: string, season: number): ApiRequest => 
  * auth/quota failures, putting the reason in the `errors` field.
  */
 export function unwrap(body: string): unknown[] {
-  const json = JSON.parse(body);          // throws on invalid JSON — intentional
+  const json = JSON.parse(body); // throws on invalid JSON — intentional
 
   const errors: unknown = json?.errors;
   if (Array.isArray(errors)) {
     if (errors.length > 0) {
       const first = errors[0];
-      const msg = typeof first === 'string' ? first
-        : (typeof first === 'object' && first !== null ? Object.values(first)[0] : String(first));
+      const msg =
+        typeof first === 'string'
+          ? first
+          : typeof first === 'object' && first !== null
+            ? Object.values(first)[0]
+            : String(first);
       throw new Error(String(msg));
     }
   } else if (errors !== null && typeof errors === 'object') {
@@ -87,14 +94,14 @@ export function statusFromShort(short: string): MatchStatus {
 
 export function stageFromRound(round: string): Stage {
   const r = round.toLowerCase();
-  if (r.includes('group'))                                   return 'GROUP_STAGE';
+  if (r.includes('group')) return 'GROUP_STAGE';
   // "Round of 16" or "8th Finals" (1/8-final = round of 16)
-  if (r.includes('16') || r.includes('8th'))                return 'LAST_16';
-  if (r.includes('quarter'))                                 return 'QUARTER_FINALS';
-  if (r.includes('semi'))                                    return 'SEMI_FINALS';
+  if (r.includes('16') || r.includes('8th')) return 'LAST_16';
+  if (r.includes('quarter')) return 'QUARTER_FINALS';
+  if (r.includes('semi')) return 'SEMI_FINALS';
   if (r.includes('3rd place') || r.includes('third place')) return 'THIRD_PLACE';
   // "Final" last — ensure LAST_16/QUARTER/SEMI/3RD have already been picked
-  if (r.includes('final'))                                   return 'FINAL';
+  if (r.includes('final')) return 'FINAL';
   return 'GROUP_STAGE';
 }
 
@@ -124,8 +131,8 @@ function mapWinner(
   away: ApiTeamEntry,
   status: MatchStatus,
 ): Match['score']['winner'] {
-  if (home.winner === true)  return 'HOME_TEAM';
-  if (away.winner === true)  return 'AWAY_TEAM';
+  if (home.winner === true) return 'HOME_TEAM';
+  if (away.winner === true) return 'AWAY_TEAM';
   const finished = status === 'FINISHED';
   if (finished && home.winner === false && away.winner === false) return 'DRAW';
   return null;
@@ -135,20 +142,20 @@ function mapWinner(
 function mapFixture(item: any): Match {
   const { fixture, league, teams, goals, score } = item;
   const statusShort: string = fixture?.status?.short ?? '';
-  const round: string       = league?.round ?? '';
-  const matchStatus         = statusFromShort(statusShort);
+  const round: string = league?.round ?? '';
+  const matchStatus = statusFromShort(statusShort);
 
   return {
-    id:       fixture.id,
-    utcDate:  fixture.date,
-    status:   matchStatus,
-    stage:    stageFromRound(round),
-    group:    groupFromRound(round),
+    id: fixture.id,
+    utcDate: fixture.date,
+    status: matchStatus,
+    stage: stageFromRound(round),
+    group: groupFromRound(round),
     matchday: null,
     homeTeam: teams?.home ? mapTeam(teams.home as ApiTeamEntry) : null,
     awayTeam: teams?.away ? mapTeam(teams.away as ApiTeamEntry) : null,
     score: {
-      winner:   mapWinner(
+      winner: mapWinner(
         (teams?.home ?? {}) as ApiTeamEntry,
         (teams?.away ?? {}) as ApiTeamEntry,
         matchStatus,
@@ -166,7 +173,7 @@ function mapFixture(item: any): Match {
 }
 
 export function parseMatches(body: string): Match[] {
-  const items = unwrap(body);   // throws on errors / invalid JSON
+  const items = unwrap(body); // throws on errors / invalid JSON
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return items.map((item: any) => mapFixture(item));
 }
@@ -184,26 +191,26 @@ function mapStandingsGroup(group: any[]): StandingGroup {
 
   return {
     stage: 'GROUP_STAGE',
-    type:  'TOTAL',
+    type: 'TOTAL',
     group: groupKey || null,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     table: group.map((row: any) => ({
-      position:       row.rank,
-      team:           { id: row.team?.id, name: row.team?.name, crest: row.team?.logo },
-      playedGames:    row.all?.played,
-      won:            row.all?.win,
-      draw:           row.all?.draw,
-      lost:           row.all?.lose,
-      points:         row.points,
-      goalsFor:       row.all?.goals?.for,
-      goalsAgainst:   row.all?.goals?.against,
+      position: row.rank,
+      team: { id: row.team?.id, name: row.team?.name, crest: row.team?.logo },
+      playedGames: row.all?.played,
+      won: row.all?.win,
+      draw: row.all?.draw,
+      lost: row.all?.lose,
+      points: row.points,
+      goalsFor: row.all?.goals?.for,
+      goalsAgainst: row.all?.goals?.against,
       goalDifference: row.goalsDiff,
     })),
   };
 }
 
 export function parseStandings(body: string): StandingGroup[] {
-  const response = unwrap(body);  // throws on errors / invalid JSON
+  const response = unwrap(body); // throws on errors / invalid JSON
   if (response.length === 0) return [];
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -218,12 +225,12 @@ export function parseStandings(body: string): StandingGroup[] {
 // ─── Teams mapping ─────────────────────────────────────────────────────────
 
 export function parseTeams(body: string): Team[] {
-  const response = unwrap(body);  // throws on errors / invalid JSON
+  const response = unwrap(body); // throws on errors / invalid JSON
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return response.map((item: any) => ({
-    id:     item.team?.id,
-    name:   item.team?.name,
-    tla:    item.team?.code,
-    crest:  item.team?.logo,
+    id: item.team?.id,
+    name: item.team?.name,
+    tla: item.team?.code,
+    crest: item.team?.logo,
   }));
 }

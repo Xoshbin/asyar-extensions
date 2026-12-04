@@ -70,7 +70,9 @@ describe('readEmojiPreferences', () => {
 
 describe('applyPreferenceTransition', () => {
   let ctx: ReturnType<typeof buildCtx>;
-  beforeEach(() => { ctx = buildCtx(); });
+  beforeEach(() => {
+    ctx = buildCtx();
+  });
 
   it('on first apply (prev=null), registers/unregisters everything based on next', async () => {
     await applyPreferenceTransition(ctx, null, DEFAULTS);
@@ -113,11 +115,11 @@ describe('applyPreferenceTransition', () => {
   });
 
   it('skinTone / showKaomoji changes trigger zero side effects', async () => {
-    await applyPreferenceTransition(
-      ctx,
-      DEFAULTS,
-      { ...DEFAULTS, skinTone: 3, showKaomoji: false },
-    );
+    await applyPreferenceTransition(ctx, DEFAULTS, {
+      ...DEFAULTS,
+      skinTone: 3,
+      showKaomoji: false,
+    });
     expect(ctx.tools.registerTool).not.toHaveBeenCalled();
     expect(ctx.tools.unregisterTool).not.toHaveBeenCalled();
     expect(ctx.snippets.registerShortcodes).not.toHaveBeenCalled();

@@ -28,8 +28,7 @@ export function moveVerticalSelection(
     }
 
     if (sectionIndex === sectionLengths.length - 1) return currentIndex;
-    return sectionStart + sectionLength
-      + Math.min(column, sectionLengths[sectionIndex + 1] - 1);
+    return sectionStart + sectionLength + Math.min(column, sectionLengths[sectionIndex + 1] - 1);
   }
 
   if (rowStart > 0) {
@@ -38,8 +37,10 @@ export function moveVerticalSelection(
 
   if (sectionIndex === 0) return currentIndex;
   const previousSectionLength = sectionLengths[sectionIndex - 1];
-  const previousRowStart = Math.floor((previousSectionLength - 1) / columnsPerRow)
-    * columnsPerRow;
-  return sectionStart - previousSectionLength
-    + Math.min(previousRowStart + column, previousSectionLength - 1);
+  const previousRowStart = Math.floor((previousSectionLength - 1) / columnsPerRow) * columnsPerRow;
+  return (
+    sectionStart -
+    previousSectionLength +
+    Math.min(previousRowStart + column, previousSectionLength - 1)
+  );
 }

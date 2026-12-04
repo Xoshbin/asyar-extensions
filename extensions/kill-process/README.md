@@ -8,8 +8,8 @@
 
 The extension provides **1 command**:
 
-| Command | Mode | What it does |
-| --- | --- | --- |
+| Command          | Mode   | What it does                                                         |
+| ---------------- | ------ | -------------------------------------------------------------------- |
 | **Kill Process** | `view` | Lists running processes by CPU or memory usage and (force) kills one |
 
 ## Permissions

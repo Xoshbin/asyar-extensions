@@ -1,8 +1,4 @@
-import {
-  LIST_DEFAULT_LIMIT,
-  LIST_MAX_LIMIT,
-  type MemoryEntry,
-} from '../../stateKeys';
+import { LIST_DEFAULT_LIMIT, LIST_MAX_LIMIT, type MemoryEntry } from '../../stateKeys';
 
 export interface ListArgs {
   tag?: unknown;

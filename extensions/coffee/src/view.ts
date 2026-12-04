@@ -39,9 +39,7 @@ class CoffeeViewExtension implements Extension {
 
   async executeCommand(commandId: string): Promise<unknown> {
     if (commandId === 'caffeinate-while') {
-      this.extensionManager?.navigateToView(
-        'org.asyar.coffee/CaffeinateWhileView',
-      );
+      this.extensionManager?.navigateToView('org.asyar.coffee/CaffeinateWhileView');
       return { type: 'view', viewPath: 'org.asyar.coffee/CaffeinateWhileView' };
     }
     return undefined;
@@ -61,7 +59,9 @@ context.setExtensionId(extensionId);
 registerIconElement();
 
 const viewExtension = new CoffeeViewExtension();
-extensionBridge.registerManifest(manifest as Parameters<typeof extensionBridge.registerManifest>[0]);
+extensionBridge.registerManifest(
+  manifest as Parameters<typeof extensionBridge.registerManifest>[0],
+);
 extensionBridge.registerExtensionImplementation(extensionId, viewExtension);
 
 window.addEventListener('keydown', (event) => {

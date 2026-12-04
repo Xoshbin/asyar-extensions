@@ -16,9 +16,7 @@ describe('durationArgs.toMillis', () => {
 
   it('throws DurationError when the total is zero', () => {
     expect(() => toMillis({ hours: 0, minutes: 0, seconds: 0 })).toThrow(DurationError);
-    expect(() => toMillis({ hours: 0, minutes: 0, seconds: 0 })).toThrow(
-      /at least one of hours/i,
-    );
+    expect(() => toMillis({ hours: 0, minutes: 0, seconds: 0 })).toThrow(/at least one of hours/i);
   });
 
   it('throws DurationError for negative components', () => {

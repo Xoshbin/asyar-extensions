@@ -6,16 +6,16 @@ reminders, and AI tools to ask about the tournament in plain language.
 
 ## Commands
 
-| Command | What it shows |
-|---------|---------------|
-| **World Cup Today** | Live + today's matches, scores, local kickoff times |
-| **World Cup Schedule** | Every fixture, grouped by stage, filter by team |
-| **World Cup Standings** | Group tables (P · GD · Pts) |
-| **World Cup Bracket** | Knockout tree (Round of 16 → Final) |
-| **Follow a Team** | Pick a team to follow for reminders + a tray countdown |
+| Command                 | What it shows                                          |
+| ----------------------- | ------------------------------------------------------ |
+| **World Cup Today**     | Live + today's matches, scores, local kickoff times    |
+| **World Cup Schedule**  | Every fixture, grouped by stage, filter by team        |
+| **World Cup Standings** | Group tables (P · GD · Pts)                            |
+| **World Cup Bracket**   | Knockout tree (Round of 16 → Final)                    |
+| **Follow a Team**       | Pick a team to follow for reminders + a tray countdown |
 
-It also exposes AI tools so you can ask things like *"what World Cup games are on
-today?"* or *"when does Brazil play next?"*.
+It also exposes AI tools so you can ask things like _"what World Cup games are on
+today?"_ or _"when does Brazil play next?"_.
 
 ## Setup — API key (required)
 
@@ -40,20 +40,20 @@ The extension has a **“Tournament season (year)”** preference (default `2026
   Qatar 2022 World Cup right now.
 - **On a paid key:** leave it at **`2026`** (or set the edition year you want).
 
-If you see *“Free plans do not have access to this season…”*, your key's plan doesn't
+If you see _“Free plans do not have access to this season…”_, your key's plan doesn't
 cover that season — switch the season to `2022` or upgrade your plan.
 
 ## Preferences
 
-| Preference | Default | Notes |
-|------------|---------|-------|
-| API-Football API key | — | Required. From dashboard.api-football.com |
-| Tournament season (year) | `2026` | Free plan covers 2022–2024; set `2022` to try |
-| Match reminders | Only my followed team | `Off` · `Only my followed team` · `All matches` |
-| Remind me before kickoff (minutes) | `10` | Lead time for the pre-match notification |
-| Goal alerts for my followed team | on | Fires when your team scores |
-| Show next-match countdown in tray | on | Tray shows the next (or live) match |
-| Time zone (IANA, blank = system) | system | e.g. `Europe/London`, `America/New_York` |
+| Preference                         | Default               | Notes                                           |
+| ---------------------------------- | --------------------- | ----------------------------------------------- |
+| API-Football API key               | —                     | Required. From dashboard.api-football.com       |
+| Tournament season (year)           | `2026`                | Free plan covers 2022–2024; set `2022` to try   |
+| Match reminders                    | Only my followed team | `Off` · `Only my followed team` · `All matches` |
+| Remind me before kickoff (minutes) | `10`                  | Lead time for the pre-match notification        |
+| Goal alerts for my followed team   | on                    | Fires when your team scores                     |
+| Show next-match countdown in tray  | on                    | Tray shows the next (or live) match             |
+| Time zone (IANA, blank = system)   | system                | e.g. `Europe/London`, `America/New_York`        |
 
 ## Rate limits
 
@@ -65,7 +65,7 @@ is built around this:
 - Live scores refresh only **while a match is actually in progress**.
 - Kickoff reminders are computed from the **cached** fixtures, so they cost no requests.
 
-So live scores are *near-live*, not second-by-second — comfortable within the free cap.
+So live scores are _near-live_, not second-by-second — comfortable within the free cap.
 
 ## Development
 

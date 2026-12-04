@@ -27,6 +27,11 @@ describe('view action ids', () => {
   });
 
   it('covers the four documented view actions', () => {
-    expect([...VIEW_ACTION_NAMES].sort()).toEqual(['force-kill', 'kill', 'refresh', 'toggle-expand']);
+    expect([...VIEW_ACTION_NAMES].sort()).toEqual([
+      'force-kill',
+      'kill',
+      'refresh',
+      'toggle-expand',
+    ]);
   });
 });

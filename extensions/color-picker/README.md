@@ -8,10 +8,10 @@
 
 The extension provides **3 commands**:
 
-| Command | Mode | What it does |
-| --- | --- | --- |
-| **Pick Color** | `view` | Sample any pixel on screen and copy it in your default format |
-| **Color History** | `view` | Browse, search, favorite, and copy previously picked colors |
+| Command           | Mode   | What it does                                                            |
+| ----------------- | ------ | ----------------------------------------------------------------------- |
+| **Pick Color**    | `view` | Sample any pixel on screen and copy it in your default format           |
+| **Color History** | `view` | Browse, search, favorite, and copy previously picked colors             |
 | **Convert Color** | `view` | Convert a color between formats, check contrast, and get AI suggestions |
 
 ## Permissions

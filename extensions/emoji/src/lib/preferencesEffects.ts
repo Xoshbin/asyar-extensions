@@ -34,9 +34,7 @@ function clampTone(n: number): 0 | 1 | 2 | 3 | 4 | 5 {
   return Math.min(5, Math.max(0, Math.trunc(n))) as 0 | 1 | 2 | 3 | 4 | 5;
 }
 
-export function readEmojiPreferences(
-  values: Record<string, unknown>,
-): EmojiPreferences {
+export function readEmojiPreferences(values: Record<string, unknown>): EmojiPreferences {
   const skinToneRaw =
     typeof values.skinTone === 'string'
       ? Number.parseInt(values.skinTone, 10)

@@ -7,8 +7,7 @@ describe('cacheKey', () => {
     expect(k).toMatch(/^tx:en:es:[0-9a-f]{40}$/);
   });
   it('is deterministic for the same inputs', async () => {
-    expect(await cacheKey('en', 'es', 'x'))
-      .toBe(await cacheKey('en', 'es', 'x'));
+    expect(await cacheKey('en', 'es', 'x')).toBe(await cacheKey('en', 'es', 'x'));
   });
 });
 
@@ -17,9 +16,13 @@ describe('getCached / setCached', () => {
     const store = new Map<string, string>();
     const cache = {
       get: vi.fn(async (k: string) => store.get(k)),
-      set: vi.fn(async (k: string, v: string) => { store.set(k, v); }),
+      set: vi.fn(async (k: string, v: string, _opts?: unknown) => {
+        store.set(k, v);
+      }),
       remove: vi.fn(async (k: string) => store.delete(k)),
-      clear: vi.fn(async () => { store.clear(); }),
+      clear: vi.fn(async () => {
+        store.clear();
+      }),
     };
     const value = { translatedText: 'Buenos días', detectedFrom: 'en' };
     await setCached(cache as any, 'en', 'es', 'good morning', value);
@@ -33,7 +36,9 @@ describe('getCached / setCached', () => {
   it('returns undefined on cache miss', async () => {
     const cache = {
       get: vi.fn(async () => undefined),
-      set: vi.fn(), remove: vi.fn(), clear: vi.fn(),
+      set: vi.fn(),
+      remove: vi.fn(),
+      clear: vi.fn(),
     };
     const out = await getCached(cache as any, 'en', 'es', 'never seen');
     expect(out).toBeUndefined();
@@ -42,7 +47,9 @@ describe('getCached / setCached', () => {
   it('returns undefined when stored value is malformed JSON', async () => {
     const cache = {
       get: vi.fn(async () => 'not-json'),
-      set: vi.fn(), remove: vi.fn(), clear: vi.fn(),
+      set: vi.fn(),
+      remove: vi.fn(),
+      clear: vi.fn(),
     };
     const out = await getCached(cache as any, 'en', 'es', 'x');
     expect(out).toBeUndefined();

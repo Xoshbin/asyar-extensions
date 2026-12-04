@@ -1,11 +1,12 @@
 import type { TableRow } from './types';
 
 export function sortTable(rows: TableRow[]): TableRow[] {
-  return [...rows].sort((a, b) =>
-    b.points - a.points ||
-    b.goalDifference - a.goalDifference ||
-    b.goalsFor - a.goalsFor ||
-    a.position - b.position,
+  return [...rows].sort(
+    (a, b) =>
+      b.points - a.points ||
+      b.goalDifference - a.goalDifference ||
+      b.goalsFor - a.goalsFor ||
+      a.position - b.position,
   );
 }
 

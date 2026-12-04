@@ -21,11 +21,4 @@ export interface WindowLayout {
   updatedAt: number;
 }
 
-export const SLOT_COLORS = [
-  '#3b82f6',
-  '#10b981',
-  '#f59e0b',
-  '#8b5cf6',
-  '#ec4899',
-  '#06b6d4',
-];
+export const SLOT_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4'];

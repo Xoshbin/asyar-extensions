@@ -43,7 +43,10 @@ mount(views[viewName] ?? KillProcessView, { target, props });
 
 function resolveExtensionId(): string {
   const fallback = 'org.asyar.kill-process';
-  if (window.location.hostname === 'localhost' || window.location.hostname === 'asyar-extension.localhost') {
+  if (
+    window.location.hostname === 'localhost' ||
+    window.location.hostname === 'asyar-extension.localhost'
+  ) {
     return window.location.pathname.split('/').filter(Boolean)[0] || fallback;
   }
   return window.location.hostname || fallback;

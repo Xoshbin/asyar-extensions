@@ -14,6 +14,7 @@ const app = (name: string, extra: Partial<InstalledApplication> = {}): Installed
   id: name,
   name,
   path: `/Applications/${name}.app`,
+  usageCount: 0,
   ...extra,
 });
 
@@ -102,7 +103,7 @@ describe('application metadata helpers', () => {
       'com.apple.dt.Xcode',
     );
     expect(subtitleFor(app('Firefox', { bundleId: undefined }))).toBe('/Applications/Firefox.app');
-    expect(subtitleFor({ id: 'x', name: 'X', path: '' })).toBe('');
+    expect(subtitleFor({ id: 'x', name: 'X', path: '', usageCount: 0 })).toBe('');
   });
 
   it('falls back to a capital initial when an icon cannot be rendered', () => {

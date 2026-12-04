@@ -8,10 +8,10 @@
 
 The extension provides **2 commands**:
 
-| Command | Mode | What it does |
-| --- | --- | --- |
-| **AI Usage** | `view` | See your Codex, Claude, and OpenRouter quota at a glance |
-| **AI Usage Poll** | `background` | Background check of configured AI usage sources |
+| Command           | Mode         | What it does                                             |
+| ----------------- | ------------ | -------------------------------------------------------- |
+| **AI Usage**      | `view`       | See your Codex, Claude, and OpenRouter quota at a glance |
+| **AI Usage Poll** | `background` | Background check of configured AI usage sources          |
 
 ## Permissions
 

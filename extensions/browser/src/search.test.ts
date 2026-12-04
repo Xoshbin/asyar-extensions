@@ -67,7 +67,14 @@ describe('aggregateSearch', () => {
         },
       ],
       bookmarks: [
-        { id: 'b', browser, title: 'Cached bookmark', url: 'https://bm.test', folderPath: [], addedAt: 0 },
+        {
+          id: 'b',
+          browser,
+          title: 'Cached bookmark',
+          url: 'https://bm.test',
+          folderPath: [],
+          addedAt: 0,
+        },
       ],
     });
     proxy.searchHistory = vi.fn(() => new Promise(() => {}));
@@ -116,7 +123,14 @@ describe('aggregateSearch', () => {
     vi.useFakeTimers();
     const proxy = makeBrowserProxy({
       bookmarks: [
-        { id: 'b', browser, title: 'Disk bookmark', url: 'https://bm.test', folderPath: [], addedAt: 0 },
+        {
+          id: 'b',
+          browser,
+          title: 'Disk bookmark',
+          url: 'https://bm.test',
+          folderPath: [],
+          addedAt: 0,
+        },
       ],
     });
     proxy.listTabs = vi.fn(() => new Promise(() => {}));
@@ -124,9 +138,7 @@ describe('aggregateSearch', () => {
     const pending = aggregateSearch('disk', proxy as any);
     await vi.advanceTimersByTimeAsync(150);
 
-    await expect(pending).resolves.toEqual([
-      expect.objectContaining({ title: 'Disk bookmark' }),
-    ]);
+    await expect(pending).resolves.toEqual([expect.objectContaining({ title: 'Disk bookmark' })]);
     vi.useRealTimers();
   });
 

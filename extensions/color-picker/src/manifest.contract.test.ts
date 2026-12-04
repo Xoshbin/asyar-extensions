@@ -12,10 +12,7 @@ const ROOT = join(__dirname, '..');
  * not just the two entry files.
  */
 function readAllSource(): string {
-  const files: string[] = [
-    join(ROOT, 'src/worker.ts'),
-    join(ROOT, 'src/view.ts'),
-  ];
+  const files: string[] = [join(ROOT, 'src/worker.ts'), join(ROOT, 'src/view.ts')];
   for (const dir of ['src/lib', 'src/lib/color', 'src/views']) {
     const full = join(ROOT, dir);
     for (const name of readdirSync(full)) {

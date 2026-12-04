@@ -17,16 +17,34 @@ describe('CoffeeState — predicates', () => {
   it('isActive returns false only for idle', () => {
     expect(isActive({ mode: 'idle' })).toBe(false);
     expect(isActive({ mode: 'indefinite', token: 't', startedAt: 0 })).toBe(true);
-    expect(isActive({ mode: 'timed', token: 't', startedAt: 0, expiresAt: 1000, timerId: 'x' })).toBe(true);
     expect(
-      isActive({ mode: 'while-app', token: 't', startedAt: 0, bundleId: 'com.app', appName: 'App' }),
+      isActive({ mode: 'timed', token: 't', startedAt: 0, expiresAt: 1000, timerId: 'x' }),
+    ).toBe(true);
+    expect(
+      isActive({
+        mode: 'while-app',
+        token: 't',
+        startedAt: 0,
+        bundleId: 'com.app',
+        appName: 'App',
+      }),
     ).toBe(true);
   });
 
   it('isTimed / isWhileApp discriminate narrowly', () => {
-    const timed: CoffeeState = { mode: 'timed', token: 't', startedAt: 0, expiresAt: 10, timerId: 'x' };
+    const timed: CoffeeState = {
+      mode: 'timed',
+      token: 't',
+      startedAt: 0,
+      expiresAt: 10,
+      timerId: 'x',
+    };
     const whileApp: CoffeeState = {
-      mode: 'while-app', token: 't', startedAt: 0, bundleId: 'com.app', appName: 'App',
+      mode: 'while-app',
+      token: 't',
+      startedAt: 0,
+      bundleId: 'com.app',
+      appName: 'App',
     };
     expect(isTimed(timed)).toBe(true);
     expect(isTimed(whileApp)).toBe(false);
@@ -49,7 +67,11 @@ describe('CoffeeState — isExpired', () => {
 
   it('returns true only when now >= expiresAt for timed mode', () => {
     const state: CoffeeState = {
-      mode: 'timed', token: 't', startedAt: 0, expiresAt: 1000, timerId: 'x',
+      mode: 'timed',
+      token: 't',
+      startedAt: 0,
+      expiresAt: 1000,
+      timerId: 'x',
     };
     expect(isExpired(state, 999)).toBe(false);
     expect(isExpired(state, 1000)).toBe(true);

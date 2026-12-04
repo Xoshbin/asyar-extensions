@@ -8,15 +8,15 @@
 
 The extension provides **2 commands**:
 
-| Command | Mode | What it does |
-| --- | --- | --- |
-| **Emoji & Symbols** | `view` | Pick and insert an emoji, symbol, or kaomoji. |
+| Command                 | Mode         | What it does                                         |
+| ----------------------- | ------------ | ---------------------------------------------------- |
+| **Emoji & Symbols**     | `view`       | Pick and insert an emoji, symbol, or kaomoji.        |
 | **Clear Emoji Recents** | `background` | Wipe your recently used emojis and frequency counts. |
 
 It also exposes **1 tool** to AI agents:
 
-| Tool | What the agent uses it for |
-| --- | --- |
+| Tool         | What the agent uses it for                                                                                                                                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `emoji_find` | Return a small ranked list of emojis matching a natural-language description. Use when the user describes a feeling, situation, or object and you need to suggest emojis — e.g. 'something for being burnt out' or 'celebration'. Returns char, name, and :shortcode: for each match. |
 
 ## Permissions

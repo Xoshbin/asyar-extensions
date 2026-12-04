@@ -34,8 +34,7 @@ class EmojiViewExtension implements Extension {
 const extensionId =
   window.location.hostname === 'localhost' ||
   window.location.hostname === 'asyar-extension.localhost'
-    ? window.location.pathname.split('/').filter(Boolean)[0] ||
-      'org.asyar.emoji'
+    ? window.location.pathname.split('/').filter(Boolean)[0] || 'org.asyar.emoji'
     : window.location.hostname || 'org.asyar.emoji';
 
 const context = new ExtensionContext();

@@ -1,5 +1,5 @@
 export function toggleFavorite(prev: string[], char: string): string[] {
-  if (prev.includes(char)) return prev.filter(c => c !== char);
+  if (prev.includes(char)) return prev.filter((c) => c !== char);
   return [...prev, char];
 }
 

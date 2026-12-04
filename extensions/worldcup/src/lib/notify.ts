@@ -1,11 +1,11 @@
 import type { Match, NotifyMode, GoalEvent } from './types';
 
 export interface AlertContext {
-  now: number;            // unix millis
-  leadMin: number;        // minutes before kickoff to alert
+  now: number; // unix millis
+  leadMin: number; // minutes before kickoff to alert
   mode: NotifyMode;
   followedId: number | null;
-  alerted: Set<number>;   // match ids already alerted this session
+  alerted: Set<number>; // match ids already alerted this session
 }
 
 function involvesTeam(match: Match, teamId: number | null): boolean {

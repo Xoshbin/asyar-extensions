@@ -8,7 +8,17 @@ const chromeId = { family: 'chromium', variant: 'chrome', profileId: 'Default' }
 function makeBrowser() {
   return {
     listTabs: vi.fn(async () => [
-      { id: 't1', browser: chromeId, windowId: 'w', index: 0, title: 'React', url: 'https://react.dev', isActive: false, isPinned: false, isAudible: false },
+      {
+        id: 't1',
+        browser: chromeId,
+        windowId: 'w',
+        index: 0,
+        title: 'React',
+        url: 'https://react.dev',
+        isActive: false,
+        isPinned: false,
+        isAudible: false,
+      },
     ]),
     searchHistory: vi.fn(async () => []),
     listBookmarks: vi.fn(async () => []),
@@ -22,7 +32,9 @@ function makeBrowser() {
   };
 }
 function makeContext(browser: any) {
-  const prefs = { getAll: vi.fn(async () => ({ extension: { openTarget: 'most-recent' }, commands: {} })) };
+  const prefs = {
+    getAll: vi.fn(async () => ({ extension: { openTarget: 'most-recent' }, commands: {} })),
+  };
   // Stable singletons so registerAction calls are observable after render
   const actions = { registerAction: vi.fn(), unregisterAction: vi.fn() };
   const feedback = { showHUD: vi.fn(async () => {}) };
@@ -85,7 +97,7 @@ describe('CommandBar', () => {
   it('Enter on the focused tab row activates that tab', async () => {
     const browser = makeBrowser();
     render(CommandBar, { props: { context: makeContext(browser) } });
-    await screen.findByText('React');          // initial empty-query render; tab is row 0
+    await screen.findByText('React'); // initial empty-query render; tab is row 0
     postToView({ type: 'asyar:view:keydown', payload: { key: 'Enter' } });
     await waitFor(() => expect(browser.activateTab).toHaveBeenCalledWith('t1'));
   });
@@ -94,7 +106,7 @@ describe('CommandBar', () => {
     const browser = makeBrowser();
     render(CommandBar, { props: { context: makeContext(browser) } });
     postToView({ type: 'asyar:view:search', payload: { query: 'hello world' } });
-    await screen.findByText('Search the web for "hello world"');   // rows: [tab, search]; selected reset to 0
+    await screen.findByText('Search the web for "hello world"'); // rows: [tab, search]; selected reset to 0
     postToView({ type: 'asyar:view:keydown', payload: { key: 'ArrowDown' } }); // → search row
     postToView({ type: 'asyar:view:keydown', payload: { key: 'Enter' } });
     await waitFor(() => expect(browser.searchWeb).toHaveBeenCalledWith('hello world', chromeId));
@@ -104,7 +116,9 @@ describe('CommandBar', () => {
     const browser = makeBrowser();
     render(CommandBar, { props: { context: makeContext(browser) } });
     await screen.findByText('React');
-    const ev = new MessageEvent('message', { data: { type: 'asyar:view:keydown', payload: { key: 'Enter' } } });
+    const ev = new MessageEvent('message', {
+      data: { type: 'asyar:view:keydown', payload: { key: 'Enter' } },
+    });
     // source defaults to null ≠ window.parent → must be dropped
     window.dispatchEvent(ev);
     await new Promise((r) => setTimeout(r, 50));
@@ -150,10 +164,10 @@ describe('CommandBar', () => {
       const action = getAction(ctx, 'org.asyar.browser:open-new-window');
       expect(action).toBeDefined();
       await action.execute();
-      expect(browser.openUrl).toHaveBeenCalledWith(
-        'https://react.dev',
-        { browser: { family: 'chromium', variant: 'chrome', profileId: 'Default' }, newWindow: true },
-      );
+      expect(browser.openUrl).toHaveBeenCalledWith('https://react.dev', {
+        browser: { family: 'chromium', variant: 'chrome', profileId: 'Default' },
+        newWindow: true,
+      });
     });
 
     it('registers copy-title action that writes the title to clipboard', async () => {
@@ -200,9 +214,7 @@ describe('CommandBar', () => {
 
     it('registers select-browsers action that cycles through detected browsers', async () => {
       const browser = makeBrowser();
-      browser.listPairedBrowsers = vi.fn(async () => [
-        { family: 'chromium', variant: 'brave' },
-      ]);
+      browser.listPairedBrowsers = vi.fn(async () => [{ family: 'chromium', variant: 'brave' }]);
       const ctx = makeContext(browser);
       const setMock = vi.fn(async () => {});
       const searchBarAccessory = {
@@ -264,11 +276,37 @@ describe('CommandBar', () => {
       const browser = makeBrowser();
       const braveId = { family: 'chromium', variant: 'brave', profileId: 'Default' };
       browser.listTabs = vi.fn(async () => [
-        { id: 't1', browser: chromeId, windowId: 'w', index: 0, title: 'Chrome Tab', url: 'https://chrome.dev', isActive: false, isPinned: false, isAudible: false },
-        { id: 't2', browser: braveId, windowId: 'w', index: 1, title: 'Brave Tab', url: 'https://brave.dev', isActive: false, isPinned: false, isAudible: false },
+        {
+          id: 't1',
+          browser: chromeId,
+          windowId: 'w',
+          index: 0,
+          title: 'Chrome Tab',
+          url: 'https://chrome.dev',
+          isActive: false,
+          isPinned: false,
+          isAudible: false,
+        },
+        {
+          id: 't2',
+          browser: braveId,
+          windowId: 'w',
+          index: 1,
+          title: 'Brave Tab',
+          url: 'https://brave.dev',
+          isActive: false,
+          isPinned: false,
+          isAudible: false,
+        },
       ]);
       browser.searchHistory = vi.fn(async () => [
-        { url: 'https://brave.com/history', title: 'Brave History', browser: braveId, lastVisitAt: 100, visitCount: 1 },
+        {
+          url: 'https://brave.com/history',
+          title: 'Brave History',
+          browser: braveId,
+          lastVisitAt: 100,
+          visitCount: 1,
+        },
       ]);
       let changeCallback: (v: string) => void = () => {};
       const searchBarAccessory = {

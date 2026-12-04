@@ -2,7 +2,7 @@ import type { IStorageService } from 'asyar-sdk/contracts';
 
 export interface HistoryEntry {
   id: string;
-  at: number;             // unix ms
+  at: number; // unix ms
   from: string;
   to: string;
   sourceText: string;
@@ -16,7 +16,7 @@ const MAX = Number.MAX_SAFE_INTEGER;
 
 let __seq = 0;
 function nextSeq(): number {
-  __seq = (__seq + 1) % 0xffffff;  // 24-bit space, wraps; resets per process load
+  __seq = (__seq + 1) % 0xffffff; // 24-bit space, wraps; resets per process load
   return __seq;
 }
 
@@ -70,9 +70,7 @@ export async function add(
   return entry;
 }
 
-export async function list(
-  storage: IStorageService,
-): Promise<HistoryEntry[]> {
+export async function list(storage: IStorageService): Promise<HistoryEntry[]> {
   const all = await storage.getAll();
   // Sort keys alphabetically; history:<rev-ts>:<id> sorts newest-first
   // because rev-ts = MAX_SAFE_INTEGER - Date.now() (smaller = newer).
@@ -81,7 +79,9 @@ export async function list(
     if (!k.startsWith(PREFIX)) continue;
     try {
       pairs.push({ key: k, entry: JSON.parse(v as string) as HistoryEntry });
-    } catch { /* skip corrupt */ }
+    } catch {
+      /* skip corrupt */
+    }
   }
   pairs.sort((a, b) => {
     const aPinned = a.entry.pinned;
@@ -90,20 +90,19 @@ export async function list(
     // Alphabetical key sort: smaller key = newer (rev-ts trick).
     return a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
   });
-  return pairs.map(p => p.entry);
+  return pairs.map((p) => p.entry);
 }
 
-export async function pin(
-  storage: IStorageService,
-  id: string,
-  pinned: boolean,
-): Promise<void> {
+export async function pin(storage: IStorageService, id: string, pinned: boolean): Promise<void> {
   const all = await storage.getAll();
   for (const [k, v] of Object.entries(all)) {
     if (!k.startsWith(PREFIX)) continue;
     let entry: HistoryEntry;
-    try { entry = JSON.parse(v as string) as HistoryEntry; }
-    catch { continue; }
+    try {
+      entry = JSON.parse(v as string) as HistoryEntry;
+    } catch {
+      continue;
+    }
     if (entry.id !== id) continue;
     entry.pinned = pinned;
     await storage.delete(k);
@@ -112,10 +111,7 @@ export async function pin(
   }
 }
 
-export async function remove(
-  storage: IStorageService,
-  id: string,
-): Promise<void> {
+export async function remove(storage: IStorageService, id: string): Promise<void> {
   const all = await storage.getAll();
   for (const k of Object.keys(all)) {
     if (!k.startsWith(PREFIX)) continue;
@@ -133,14 +129,11 @@ export async function clearAll(storage: IStorageService): Promise<void> {
   }
 }
 
-async function evict(
-  storage: IStorageService,
-  limit: number,
-): Promise<void> {
+async function evict(storage: IStorageService, limit: number): Promise<void> {
   if (!isFinite(limit) || limit <= 0) return;
   const entries = await list(storage);
   const nonPinned = entries.filter((e) => !e.pinned);
-  const nonPinnedLimit = Math.max(0, limit - entries.filter(e => e.pinned).length);
+  const nonPinnedLimit = Math.max(0, limit - entries.filter((e) => e.pinned).length);
   if (nonPinned.length <= nonPinnedLimit) return;
   // Remove oldest non-pinned first; list() ordering means oldest is at the end.
   const toRemove = nonPinned.slice(nonPinnedLimit);

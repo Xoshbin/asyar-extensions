@@ -80,11 +80,7 @@
       "name": "Caffeinate For",
       "description": "Prevent sleep for a specified duration",
       "icon": "⏲️",
-      "requireAnyOf": [
-        "hours",
-        "minutes",
-        "seconds"
-      ],
+      "requireAnyOf": ["hours", "minutes", "seconds"],
       "arguments": [
         {
           "name": "hours",
@@ -154,9 +150,5 @@
     "main": "dist/worker.js"
   },
   "category": "utilities",
-  "platforms": [
-    "macos",
-    "windows",
-    "linux"
-  ]
+  "platforms": ["macos", "windows", "linux"]
 }

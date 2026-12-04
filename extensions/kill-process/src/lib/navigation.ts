@@ -54,14 +54,7 @@ export function clampIndex(index: number, length: number): number {
   return Math.min(Math.max(0, index), length - 1);
 }
 
-export type KeyIntent =
-  | 'up'
-  | 'down'
-  | 'expand'
-  | 'collapse'
-  | 'kill'
-  | 'force-kill'
-  | 'refresh';
+export type KeyIntent = 'up' | 'down' | 'expand' | 'collapse' | 'kill' | 'force-kill' | 'refresh';
 
 /**
  * Map a keystroke to a view intent. `registerAction`'s `shortcut` field is

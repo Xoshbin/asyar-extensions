@@ -57,9 +57,7 @@ export function buildSummaryText(opts: SummaryOptions): string {
   const todayFocus = history.filter(
     (r) => r.phase === 'focus' && r.completedAt >= todayTs && !r.wasInterrupted,
   );
-  const totalMins = Math.round(
-    todayFocus.reduce((acc, r) => acc + r.durationMinutes, 0),
-  );
+  const totalMins = Math.round(todayFocus.reduce((acc, r) => acc + r.durationMinutes, 0));
 
   const lines = [
     `🍅 Pomodoro Summary — ${formatDate(now)}`,

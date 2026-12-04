@@ -8,10 +8,7 @@
   "icon": "assets/icon.png",
   "type": "extension",
   "asyarSdk": "^4.17.0",
-  "permissions": [
-    "network",
-    "shell:open-url"
-  ],
+  "permissions": ["network", "shell:open-url"],
   "preferences": [
     {
       "name": "maxResults",
@@ -75,9 +72,5 @@
     "main": "dist/worker.js"
   },
   "category": "developer-tools",
-  "platforms": [
-    "macos",
-    "windows",
-    "linux"
-  ]
+  "platforms": ["macos", "windows", "linux"]
 }

@@ -4,19 +4,31 @@ import type { EmojiRecord } from './types';
 
 const RECORDS: EmojiRecord[] = [
   {
-    char: '❤️', name: 'red heart', shortcode: ':red_heart:',
-    category: 'smileys-people' as never, keywords: ['love', 'valentine'],
-    codepoints: [0x2764], htmlEntity: '&#10084;',
+    char: '❤️',
+    name: 'red heart',
+    shortcode: ':red_heart:',
+    category: 'smileys-people' as never,
+    keywords: ['love', 'valentine'],
+    codepoints: [0x2764],
+    htmlEntity: '&#10084;',
   },
   {
-    char: '🎧', name: 'headphones', shortcode: ':headphones:',
-    category: 'objects' as never, keywords: ['music', 'audio'],
-    codepoints: [0x1F3A7], htmlEntity: '&#127911;',
+    char: '🎧',
+    name: 'headphones',
+    shortcode: ':headphones:',
+    category: 'objects' as never,
+    keywords: ['music', 'audio'],
+    codepoints: [0x1f3a7],
+    htmlEntity: '&#127911;',
   },
   {
-    char: '🧠', name: 'brain', shortcode: ':brain:',
-    category: 'smileys-people' as never, keywords: ['think', 'smart'],
-    codepoints: [0x1F9E0], htmlEntity: '&#129504;',
+    char: '🧠',
+    name: 'brain',
+    shortcode: ':brain:',
+    category: 'smileys-people' as never,
+    keywords: ['think', 'smart'],
+    codepoints: [0x1f9e0],
+    htmlEntity: '&#129504;',
   },
 ];
 
@@ -29,15 +41,22 @@ describe('fuzzy.rank', () => {
   it('exact keyword match outranks name token-prefix (lol → joy, not lollipop)', () => {
     const records: EmojiRecord[] = [
       {
-        char: '🍭', name: 'lollipop', shortcode: ':lollipop:',
-        category: 'food-drink' as never, keywords: ['candy', 'sweet'],
-        codepoints: [0x1F36D], htmlEntity: '&#127853;',
+        char: '🍭',
+        name: 'lollipop',
+        shortcode: ':lollipop:',
+        category: 'food-drink' as never,
+        keywords: ['candy', 'sweet'],
+        codepoints: [0x1f36d],
+        htmlEntity: '&#127853;',
       },
       {
-        char: '😂', name: 'face with tears of joy', shortcode: ':joy:',
+        char: '😂',
+        name: 'face with tears of joy',
+        shortcode: ':joy:',
         category: 'smileys-people' as never,
         keywords: ['face', 'cry', 'tears', 'happy', 'lol'],
-        codepoints: [0x1F602], htmlEntity: '&#128514;',
+        codepoints: [0x1f602],
+        htmlEntity: '&#128514;',
       },
     ];
     const [first] = rank(records, 'lol', new Map());
@@ -51,8 +70,8 @@ describe('fuzzy.rank', () => {
 
   it('token-prefix on name beats substring elsewhere', () => {
     const out = rank(RECORDS, 'hea', new Map());
-    expect(out.map(r => r.char)).toContain('❤️');
-    expect(out.map(r => r.char)).toContain('🎧');
+    expect(out.map((r) => r.char)).toContain('❤️');
+    expect(out.map((r) => r.char)).toContain('🎧');
   });
 
   it('token-prefix on keyword ranks lower than name-prefix', () => {
@@ -61,7 +80,10 @@ describe('fuzzy.rank', () => {
   });
 
   it('ties broken by frequency desc', () => {
-    const freq = new Map([['❤️', 5], ['🎧', 1]]);
+    const freq = new Map([
+      ['❤️', 5],
+      ['🎧', 1],
+    ]);
     const out = rank(RECORDS, 'hea', freq);
     expect(out[0]?.char).toBe('❤️');
   });

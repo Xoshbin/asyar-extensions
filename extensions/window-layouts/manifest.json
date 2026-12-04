@@ -11,12 +11,7 @@
     "main": "dist/worker.js"
   },
   "searchable": true,
-  "permissions": [
-    "window:manage",
-    "application:read",
-    "storage:read",
-    "storage:write"
-  ],
+  "permissions": ["window:manage", "application:read", "storage:read", "storage:write"],
   "commands": [
     {
       "id": "manage-layouts",

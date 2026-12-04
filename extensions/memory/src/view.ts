@@ -41,8 +41,7 @@ class MemoryViewExtension implements Extension {
 const extensionId =
   window.location.hostname === 'localhost' ||
   window.location.hostname === 'asyar-extension.localhost'
-    ? window.location.pathname.split('/').filter(Boolean)[0] ||
-      'org.asyar.memory'
+    ? window.location.pathname.split('/').filter(Boolean)[0] || 'org.asyar.memory'
     : window.location.hostname || 'org.asyar.memory';
 
 const context = new ExtensionContext();

@@ -51,10 +51,7 @@ export function buildTranslationRows(
   });
 
   // 2. Forward pronunciation / romanization
-  if (
-    forward.pronunciation &&
-    forward.pronunciation.trim() !== forward.translatedText.trim()
-  ) {
+  if (forward.pronunciation && forward.pronunciation.trim() !== forward.translatedText.trim()) {
     rows.push({
       id: 'fwd-pron',
       text: forward.pronunciation,
@@ -78,10 +75,7 @@ export function buildTranslationRows(
   }
 
   // 4. Reverse pronunciation
-  if (
-    reverse?.pronunciation &&
-    reverse.pronunciation.trim() !== reverse.translatedText.trim()
-  ) {
+  if (reverse?.pronunciation && reverse.pronunciation.trim() !== reverse.translatedText.trim()) {
     rows.push({
       id: 'rev-pron',
       text: reverse.pronunciation,

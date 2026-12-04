@@ -25,9 +25,7 @@ describe('save', () => {
   });
 
   it('preserves prior entries and reports running total', () => {
-    const prior: MemoryEntry[] = [
-      { id: 'old', note: 'older', at: 1, tags: [], pinned: false },
-    ];
+    const prior: MemoryEntry[] = [{ id: 'old', note: 'older', at: 1, tags: [], pinned: false }];
     const { next, result } = save(prior, { note: 'new' }, { now: NOW, uuid: UUID });
     expect(next).toHaveLength(2);
     expect(result).toEqual({ saved: true, id: 'uuid-fixed', total: 2 });

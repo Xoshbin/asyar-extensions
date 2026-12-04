@@ -52,8 +52,14 @@ export function findMonitorIndexForBounds(bounds: WindowBounds, monitors: Window
 
   for (let i = 0; i < monitors.length; i++) {
     const m = monitors[i];
-    const xOverlap = Math.max(0, Math.min(bounds.x + bounds.width, m.x + m.width) - Math.max(bounds.x, m.x));
-    const yOverlap = Math.max(0, Math.min(bounds.y + bounds.height, m.y + m.height) - Math.max(bounds.y, m.y));
+    const xOverlap = Math.max(
+      0,
+      Math.min(bounds.x + bounds.width, m.x + m.width) - Math.max(bounds.x, m.x),
+    );
+    const yOverlap = Math.max(
+      0,
+      Math.min(bounds.y + bounds.height, m.y + m.height) - Math.max(bounds.y, m.y),
+    );
     const area = xOverlap * yOverlap;
     if (area > bestArea) {
       bestArea = area;

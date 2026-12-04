@@ -108,9 +108,5 @@
     "main": "dist/worker.js"
   },
   "category": "productivity",
-  "platforms": [
-    "macos",
-    "windows",
-    "linux"
-  ]
+  "platforms": ["macos", "windows", "linux"]
 }

@@ -41,17 +41,12 @@ export function filterApplications(
   const q = query.trim().toLowerCase();
   if (!q) return [...apps];
   return apps.filter(
-    (app) =>
-      app.name.toLowerCase().includes(q) || (app.bundleId ?? '').toLowerCase().includes(q),
+    (app) => app.name.toLowerCase().includes(q) || (app.bundleId ?? '').toLowerCase().includes(q),
   );
 }
 
 /** Move one row, wrapping at both ends so ↑/↓ never dead-ends. */
-export function moveSelection(
-  length: number,
-  current: number,
-  direction: SelectionMove,
-): number {
+export function moveSelection(length: number, current: number, direction: SelectionMove): number {
   if (length <= 0) return -1;
   const delta = direction === 'down' ? 1 : -1;
   return (current + delta + length) % length;

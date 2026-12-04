@@ -8,11 +8,7 @@
   "icon": "assets/icon.png",
   "searchable": true,
   "asyarSdk": "^4.17.0",
-  "permissions": [
-    "tools:register",
-    "clipboard:write",
-    "snippets:contribute"
-  ],
+  "permissions": ["tools:register", "clipboard:write", "snippets:contribute"],
   "preferences": [
     {
       "name": "aiToolEnabled",
@@ -160,16 +156,10 @@
             "description": "Max results, default 8, max 20."
           }
         },
-        "required": [
-          "description"
-        ]
+        "required": ["description"]
       }
     }
   ],
   "category": "utilities",
-  "platforms": [
-    "macos",
-    "windows",
-    "linux"
-  ]
+  "platforms": ["macos", "windows", "linux"]
 }

@@ -33,12 +33,11 @@ import {
 // The host parses the URI and mounts us. Hostname contains our extension ID:
 //   macOS/Linux:  asyar-extension://org.asyar.tauri-docs/view.html
 //   Windows:      asyar-extension://localhost/org.asyar.tauri-docs/view.html
-const extensionId = (
+const extensionId =
   window.location.hostname === 'localhost' ||
   window.location.hostname === 'asyar-extension.localhost'
-)
-  ? window.location.pathname.split('/').filter(Boolean)[0] || 'org.asyar.tauri-docs'
-  : window.location.hostname || 'org.asyar.tauri-docs';
+    ? window.location.pathname.split('/').filter(Boolean)[0] || 'org.asyar.tauri-docs'
+    : window.location.hostname || 'org.asyar.tauri-docs';
 
 // `setExtensionId` also self-registers the context with the bridge's
 // `activeContexts` map so the preferences listener can deliver the initial

@@ -51,9 +51,7 @@ function clamp255(n: number): number {
 // ─── hex ────────────────────────────────────────────────────────────────
 
 export function rgbToHex(rgb: RGBColor, uppercase = false): string {
-  const hex = [rgb.r, rgb.g, rgb.b]
-    .map((c) => clamp255(c).toString(16).padStart(2, '0'))
-    .join('');
+  const hex = [rgb.r, rgb.g, rgb.b].map((c) => clamp255(c).toString(16).padStart(2, '0')).join('');
   const out = `#${hex}`;
   return uppercase ? out.toUpperCase() : out;
 }

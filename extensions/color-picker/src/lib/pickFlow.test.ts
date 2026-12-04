@@ -34,7 +34,9 @@ function buildDeps(overrides: Partial<PickFlowDeps> = {}): PickFlowDeps {
     clipboard: { writeToClipboard: vi.fn(async () => {}) } as any,
     storage: makeStorage() as any,
     statusBar: makeStatusBar() as any,
-    preferences: { values: { trayIconEnabled: false, historyLimit: 50, defaultFormat: 'hex' } } as any,
+    preferences: {
+      values: { trayIconEnabled: false, historyLimit: 50, defaultFormat: 'hex' },
+    } as any,
     createCanvas: () => fakeCanvas() as any,
     now: () => 1_000_000,
     genId: () => 'id-1',

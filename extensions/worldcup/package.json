@@ -10,13 +10,14 @@
     "test:run": "vitest run",
     "publish": "asyar publish",
     "link": "asyar link",
-    "package": "npm run build && zip -r extension.zip dist manifest.json"
+    "package": "npm run build && zip -r extension.zip dist manifest.json",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "svelte": "^5.0.0"
   },
   "devDependencies": {
-    "asyar-sdk": "^4.15.0",
+    "asyar-sdk": "^4.23.0",
     "@sveltejs/vite-plugin-svelte": "^5.0.0",
     "@types/rollup-plugin-css-only": "^3.1.2",
     "typescript": "^5.0.0",

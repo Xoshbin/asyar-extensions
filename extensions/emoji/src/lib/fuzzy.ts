@@ -14,14 +14,15 @@ const SCORE_TOKEN_PREFIX_KEYWORD = 50;
 const SCORE_SUBSTRING = 10;
 
 function tokens(s: string): string[] {
-  return s.toLowerCase().split(/[\s_-]+/).filter(Boolean);
+  return s
+    .toLowerCase()
+    .split(/[\s_-]+/)
+    .filter(Boolean);
 }
 
-export function rank<T extends { name: string; keywords: string[]; shortcode?: string; char?: string; text?: string }>(
-  records: T[],
-  query: string,
-  frequency: Map<string, number>,
-): T[] {
+export function rank<
+  T extends { name: string; keywords: string[]; shortcode?: string; char?: string; text?: string },
+>(records: T[], query: string, frequency: Map<string, number>): T[] {
   const q = query.trim().toLowerCase();
   if (q.length === 0) return [];
   const qTokens = tokens(q);
@@ -34,13 +35,16 @@ export function rank<T extends { name: string; keywords: string[]; shortcode?: s
     const kwTokens = r.keywords.flatMap(tokens);
 
     if (name === q) score = Math.max(score, SCORE_EXACT_NAME);
-    if (r.shortcode && r.shortcode.toLowerCase() === q) score = Math.max(score, SCORE_EXACT_SHORTCODE);
+    if (r.shortcode && r.shortcode.toLowerCase() === q)
+      score = Math.max(score, SCORE_EXACT_SHORTCODE);
 
     for (const t of qTokens) {
-      if (kwTokens.some(k => k === t)) score = Math.max(score, SCORE_EXACT_KEYWORD);
-      else if (nameTokens.some(n => n.startsWith(t))) score = Math.max(score, SCORE_TOKEN_PREFIX_NAME);
-      else if (kwTokens.some(k => k.startsWith(t))) score = Math.max(score, SCORE_TOKEN_PREFIX_KEYWORD);
-      else if (name.includes(t) || r.keywords.some(k => k.toLowerCase().includes(t))) {
+      if (kwTokens.some((k) => k === t)) score = Math.max(score, SCORE_EXACT_KEYWORD);
+      else if (nameTokens.some((n) => n.startsWith(t)))
+        score = Math.max(score, SCORE_TOKEN_PREFIX_NAME);
+      else if (kwTokens.some((k) => k.startsWith(t)))
+        score = Math.max(score, SCORE_TOKEN_PREFIX_KEYWORD);
+      else if (name.includes(t) || r.keywords.some((k) => k.toLowerCase().includes(t))) {
         score = Math.max(score, SCORE_SUBSTRING);
       }
     }
@@ -58,5 +62,5 @@ export function rank<T extends { name: string; keywords: string[]; shortcode?: s
     return a.record.name.localeCompare(b.record.name);
   });
 
-  return scored.map(s => s.record);
+  return scored.map((s) => s.record);
 }

@@ -61,7 +61,11 @@ describe('PomodoroTray', () => {
         updateItem: vi.fn(),
         unregisterItem: vi.fn(),
       } as unknown as IStatusBarService;
-      const tray = new PomodoroTray(statusBar, () => current, () => now);
+      const tray = new PomodoroTray(
+        statusBar,
+        () => current,
+        () => now,
+      );
 
       tray.sync(current);
       expect(statusBar.registerItem).toHaveBeenCalledWith(
@@ -102,7 +106,11 @@ describe('PomodoroTray', () => {
         unregisterItem: vi.fn(),
       } as unknown as IStatusBarService;
       let current = timerState();
-      const tray = new PomodoroTray(statusBar, () => current, () => 0);
+      const tray = new PomodoroTray(
+        statusBar,
+        () => current,
+        () => 0,
+      );
       tray.sync(current);
 
       current = timerState({ phase: 'idle', isRunning: false, phaseEndsAt: null });

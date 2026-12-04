@@ -8,15 +8,15 @@
 
 The extension provides **7 commands**:
 
-| Command | Mode | What it does |
-| --- | --- | --- |
-| **Start Pomodoro** | `background` | Start a focus session |
-| **Pomodoro Timer** | `view` | Open the timer view with live countdown |
-| **Pomodoro Tick** | `background` | Background tick that advances the timer and fires phase-end notifications when the iframe is suspended |
-| **Pause Pomodoro** | `background` | Pause the running timer |
-| **Resume Pomodoro** | `background` | Resume a paused timer |
-| **Stop Pomodoro** | `background` | Stop and reset the timer |
-| **Skip Phase** | `background` | Skip to the next phase |
+| Command             | Mode         | What it does                                                                                           |
+| ------------------- | ------------ | ------------------------------------------------------------------------------------------------------ |
+| **Start Pomodoro**  | `background` | Start a focus session                                                                                  |
+| **Pomodoro Timer**  | `view`       | Open the timer view with live countdown                                                                |
+| **Pomodoro Tick**   | `background` | Background tick that advances the timer and fires phase-end notifications when the iframe is suspended |
+| **Pause Pomodoro**  | `background` | Pause the running timer                                                                                |
+| **Resume Pomodoro** | `background` | Resume a paused timer                                                                                  |
+| **Stop Pomodoro**   | `background` | Stop and reset the timer                                                                               |
+| **Skip Phase**      | `background` | Skip to the next phase                                                                                 |
 
 ## Permissions
 

@@ -1,10 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  formatDuration,
-  formatTimeRange,
-  calculateStreak,
-  computeTodayStats,
-} from './stats';
+import { formatDuration, formatTimeRange, calculateStreak, computeTodayStats } from './stats';
 import type { HistoryEntry } from './timerEngine';
 
 describe('formatDuration', () => {
@@ -48,16 +43,40 @@ describe('calculateStreak', () => {
 
   it('counts 1 day when completed today', () => {
     const history: HistoryEntry[] = [
-      { id: '1', phase: 'focus', durationMinutes: 25, completedAt: now - 1000, wasInterrupted: false },
+      {
+        id: '1',
+        phase: 'focus',
+        durationMinutes: 25,
+        completedAt: now - 1000,
+        wasInterrupted: false,
+      },
     ];
     expect(calculateStreak(history, now)).toBe(1);
   });
 
   it('counts consecutive past days', () => {
     const history: HistoryEntry[] = [
-      { id: '1', phase: 'focus', durationMinutes: 25, completedAt: now - 1000, wasInterrupted: false },
-      { id: '2', phase: 'focus', durationMinutes: 25, completedAt: now - oneDay, wasInterrupted: false },
-      { id: '3', phase: 'focus', durationMinutes: 25, completedAt: now - 2 * oneDay, wasInterrupted: false },
+      {
+        id: '1',
+        phase: 'focus',
+        durationMinutes: 25,
+        completedAt: now - 1000,
+        wasInterrupted: false,
+      },
+      {
+        id: '2',
+        phase: 'focus',
+        durationMinutes: 25,
+        completedAt: now - oneDay,
+        wasInterrupted: false,
+      },
+      {
+        id: '3',
+        phase: 'focus',
+        durationMinutes: 25,
+        completedAt: now - 2 * oneDay,
+        wasInterrupted: false,
+      },
     ];
     expect(calculateStreak(history, now)).toBe(3);
   });
@@ -70,12 +89,42 @@ describe('computeTodayStats', () => {
     const yesterday = now - 24 * 60 * 60 * 1000;
 
     const history: HistoryEntry[] = [
-      { id: '1', phase: 'focus', durationMinutes: 25, completedAt: todayMorning, wasInterrupted: false },
-      { id: '2', phase: 'short-break', durationMinutes: 5, completedAt: todayMorning + 5 * 60000, wasInterrupted: false },
-      { id: '3', phase: 'focus', durationMinutes: 50, completedAt: todayMorning + 60 * 60000, wasInterrupted: false },
-      { id: '4', phase: 'focus', durationMinutes: 10, completedAt: todayMorning + 90 * 60000, wasInterrupted: true },
+      {
+        id: '1',
+        phase: 'focus',
+        durationMinutes: 25,
+        completedAt: todayMorning,
+        wasInterrupted: false,
+      },
+      {
+        id: '2',
+        phase: 'short-break',
+        durationMinutes: 5,
+        completedAt: todayMorning + 5 * 60000,
+        wasInterrupted: false,
+      },
+      {
+        id: '3',
+        phase: 'focus',
+        durationMinutes: 50,
+        completedAt: todayMorning + 60 * 60000,
+        wasInterrupted: false,
+      },
+      {
+        id: '4',
+        phase: 'focus',
+        durationMinutes: 10,
+        completedAt: todayMorning + 90 * 60000,
+        wasInterrupted: true,
+      },
       // Yesterday entry should be excluded from today stats
-      { id: '5', phase: 'focus', durationMinutes: 25, completedAt: yesterday, wasInterrupted: false },
+      {
+        id: '5',
+        phase: 'focus',
+        durationMinutes: 25,
+        completedAt: yesterday,
+        wasInterrupted: false,
+      },
     ];
 
     const stats = computeTodayStats(history, now, 4);

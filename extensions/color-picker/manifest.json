@@ -18,9 +18,7 @@
     "shell:open-url"
   ],
   "permissionArgs": {
-    "shell:open-url": [
-      "x-apple.systempreferences"
-    ]
+    "shell:open-url": ["x-apple.systempreferences"]
   },
   "preferences": [
     {
@@ -111,9 +109,5 @@
     "main": "dist/worker.js"
   },
   "category": "design-tools",
-  "platforms": [
-    "macos",
-    "windows",
-    "linux"
-  ]
+  "platforms": ["macos", "windows", "linux"]
 }

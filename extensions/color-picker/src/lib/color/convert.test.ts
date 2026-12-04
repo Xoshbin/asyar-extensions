@@ -18,7 +18,11 @@ function closeTo(a: number, b: number, tol = 1.5) {
   expect(Math.abs(a - b)).toBeLessThanOrEqual(tol);
 }
 
-function expectRgbClose(a: { r: number; g: number; b: number }, b: { r: number; g: number; b: number }, tol = 2) {
+function expectRgbClose(
+  a: { r: number; g: number; b: number },
+  b: { r: number; g: number; b: number },
+  tol = 2,
+) {
   closeTo(a.r, b.r, tol);
   closeTo(a.g, b.g, tol);
   closeTo(a.b, b.b, tol);

@@ -7,11 +7,11 @@ describe('unicode', () => {
   });
 
   it('U+ format with multiple codepoints space-separated', () => {
-    expect(formatCodepointsUPlus([0x2764, 0xFE0F])).toBe('U+2764 U+FE0F');
+    expect(formatCodepointsUPlus([0x2764, 0xfe0f])).toBe('U+2764 U+FE0F');
   });
 
   it('U+ format with supplementary plane codepoints (5-digit hex)', () => {
-    expect(formatCodepointsUPlus([0x1F3A7])).toBe('U+1F3A7');
+    expect(formatCodepointsUPlus([0x1f3a7])).toBe('U+1F3A7');
   });
 
   it('HTML entity single codepoint', () => {
@@ -19,7 +19,7 @@ describe('unicode', () => {
   });
 
   it('HTML entity multi-codepoint (ZWJ-style sequence concat)', () => {
-    expect(formatHtmlEntity([0x2764, 0xFE0F])).toBe('&#10084;&#65039;');
+    expect(formatHtmlEntity([0x2764, 0xfe0f])).toBe('&#10084;&#65039;');
   });
 
   it('shortcode formats name with lowercase + underscores', () => {
@@ -27,6 +27,8 @@ describe('unicode', () => {
   });
 
   it('shortcode collapses non-alphanumeric to underscore', () => {
-    expect(formatShortcode('person golfing: medium-light skin tone')).toBe(':person_golfing_medium_light_skin_tone:');
+    expect(formatShortcode('person golfing: medium-light skin tone')).toBe(
+      ':person_golfing_medium_light_skin_tone:',
+    );
   });
 });

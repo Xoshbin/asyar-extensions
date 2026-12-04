@@ -80,11 +80,7 @@ export interface TimerEngineDeps {
    * wires this to the notification service. Intentionally not fired on the
    * silent-advance path in init() — we don't know how late we are.
    */
-  onPhaseComplete?: (
-    completed: TimerPhase,
-    next: TimerPhase,
-    snapshot: TimerState,
-  ) => void;
+  onPhaseComplete?: (completed: TimerPhase, next: TimerPhase, snapshot: TimerState) => void;
 }
 
 const MAX_HISTORY = 50;
@@ -234,10 +230,7 @@ export class TimerEngine {
     if (!this.state.isRunning) return;
     if (this.state.phaseEndsAt === null) return;
 
-    const remaining = Math.max(
-      0,
-      Math.ceil((this.state.phaseEndsAt - this.deps.now()) / 1000),
-    );
+    const remaining = Math.max(0, Math.ceil((this.state.phaseEndsAt - this.deps.now()) / 1000));
     this.state.isRunning = false;
     this.state.pausedRemainingSeconds = remaining;
     this.state.phaseEndsAt = null;
@@ -340,8 +333,7 @@ export class TimerEngine {
       if (typeof v !== 'number' || !Number.isFinite(v)) return d;
       return Math.max(min, Math.min(max, v));
     };
-    const bool = (v: unknown, d: boolean): boolean =>
-      typeof v === 'boolean' ? v : d;
+    const bool = (v: unknown, d: boolean): boolean => (typeof v === 'boolean' ? v : d);
     return {
       focusMinutes: clamp(p.focusMinutes, 1, 60, 25),
       shortBreakMinutes: clamp(p.shortBreakMinutes, 1, 15, 5),
@@ -352,42 +344,28 @@ export class TimerEngine {
     };
   }
 
-  private phaseSeconds(
-    phase: TimerPhase,
-    s: TimerSettings = this.settings(),
-  ): number {
+  private phaseSeconds(phase: TimerPhase, s: TimerSettings = this.settings()): number {
     if (phase === 'focus') return s.focusMinutes * 60;
     if (phase === 'short-break') return s.shortBreakMinutes * 60;
     if (phase === 'long-break') return s.longBreakMinutes * 60;
     return 0;
   }
 
-  private nextPhase(
-    completed: TimerPhase,
-    sessionsCompleted: number,
-  ): TimerPhase {
+  private nextPhase(completed: TimerPhase, sessionsCompleted: number): TimerPhase {
     if (completed === 'focus') {
       const s = this.settings();
-      return sessionsCompleted % s.sessionsBeforeLongBreak === 0
-        ? 'long-break'
-        : 'short-break';
+      return sessionsCompleted % s.sessionsBeforeLongBreak === 0 ? 'long-break' : 'short-break';
     }
     return 'focus';
   }
 
   private computeElapsedSeconds(): number {
     if (this.state.phaseEndsAt !== null) {
-      const remaining = Math.max(
-        0,
-        Math.ceil((this.state.phaseEndsAt - this.deps.now()) / 1000),
-      );
+      const remaining = Math.max(0, Math.ceil((this.state.phaseEndsAt - this.deps.now()) / 1000));
       return Math.max(0, this.state.totalSeconds - remaining);
     }
     if (this.state.pausedRemainingSeconds !== null) {
-      return Math.max(
-        0,
-        this.state.totalSeconds - this.state.pausedRemainingSeconds,
-      );
+      return Math.max(0, this.state.totalSeconds - this.state.pausedRemainingSeconds);
     }
     return 0;
   }
@@ -474,9 +452,7 @@ export class TimerEngine {
 
     const autoStart =
       !opts.forceManualAdvance &&
-      (completed === 'focus'
-        ? settings.autoStartBreaks
-        : settings.autoStartFocus);
+      (completed === 'focus' ? settings.autoStartBreaks : settings.autoStartFocus);
 
     if (autoStart) {
       this.state.phaseEndsAt = this.deps.now() + nextSecs * 1000;

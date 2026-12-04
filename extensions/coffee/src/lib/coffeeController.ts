@@ -6,11 +6,7 @@ import type {
   ISystemEventsService,
   IFeedbackService,
 } from 'asyar-sdk/contracts';
-import {
-  INITIAL_STATE,
-  describeDuration,
-  type CoffeeState,
-} from './caffeineState';
+import { INITIAL_STATE, describeDuration, type CoffeeState } from './caffeineState';
 import { renderTrayMenu, TRAY_ITEM_ID, type TrayPrefs } from './trayMenu';
 import { toMillis, DurationError, type DurationInput } from './durationArgs';
 import { parseHhmmToFireAt, UntilError } from './untilArgs';
@@ -87,9 +83,7 @@ export class CoffeeController {
     }
 
     // 1. Token liveness
-    const liveTokens = new Set(
-      (await this.deps.power.list()).map((i) => i.token),
-    );
+    const liveTokens = new Set((await this.deps.power.list()).map((i) => i.token));
     if (!liveTokens.has(persisted.token)) {
       await this.setState(INITIAL_STATE);
       return;
@@ -193,7 +187,11 @@ export class CoffeeController {
     }
   }
 
-  private async readKeepAwakePrefs(): Promise<{ system: boolean; display: boolean; disk: boolean }> {
+  private async readKeepAwakePrefs(): Promise<{
+    system: boolean;
+    display: boolean;
+    disk: boolean;
+  }> {
     // Pull the authoritative snapshot from the host first: the worker's cached
     // `values` can be empty/stale, which would silently resolve every axis to
     // false (display sleeps despite preventDisplay=true → "not caffeinating").
@@ -311,10 +309,7 @@ export class CoffeeController {
     }
   }
 
-  async caffeinateWhile(input: {
-    bundleId: string;
-    appName: string;
-  }): Promise<void> {
+  async caffeinateWhile(input: { bundleId: string; appName: string }): Promise<void> {
     const running = await this.deps.application.isRunning(input.bundleId);
     if (!running) {
       await this.notifyError('Coffee', `${input.appName} is not running.`);
@@ -342,11 +337,9 @@ export class CoffeeController {
 
   private rewireAppWatcher(bundleId: string): void {
     this.appWatcherDisposer?.();
-    this.appWatcherDisposer = this.deps.application.onApplicationTerminated(
-      (evt) => {
-        if (evt.bundleId !== bundleId) return;
-        void this.decaffeinate();
-      },
-    );
+    this.appWatcherDisposer = this.deps.application.onApplicationTerminated((evt) => {
+      if (evt.bundleId !== bundleId) return;
+      void this.decaffeinate();
+    });
   }
 }

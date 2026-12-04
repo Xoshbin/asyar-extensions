@@ -30,15 +30,9 @@
             "pointer": "/tokens/access_token"
           }
         ],
-        "hosts": [
-          "chatgpt.com"
-        ],
-        "methods": [
-          "GET"
-        ],
-        "pathPrefixes": [
-          "/backend-api/wham/usage"
-        ],
+        "hosts": ["chatgpt.com"],
+        "methods": ["GET"],
+        "pathPrefixes": ["/backend-api/wham/usage"],
         "header": "Authorization",
         "template": "Bearer {secret}"
       },
@@ -51,15 +45,9 @@
             "pointer": "/tokens/account_id"
           }
         ],
-        "hosts": [
-          "chatgpt.com"
-        ],
-        "methods": [
-          "GET"
-        ],
-        "pathPrefixes": [
-          "/backend-api/wham/usage"
-        ],
+        "hosts": ["chatgpt.com"],
+        "methods": ["GET"],
+        "pathPrefixes": ["/backend-api/wham/usage"],
         "header": "ChatGPT-Account-Id",
         "template": "{secret}"
       },
@@ -78,15 +66,9 @@
             "pointer": "/claudeAiOauth/accessToken"
           }
         ],
-        "hosts": [
-          "api.anthropic.com"
-        ],
-        "methods": [
-          "GET"
-        ],
-        "pathPrefixes": [
-          "/api/oauth/usage"
-        ],
+        "hosts": ["api.anthropic.com"],
+        "methods": ["GET"],
+        "pathPrefixes": ["/api/oauth/usage"],
         "header": "Authorization",
         "template": "Bearer {secret}"
       }
@@ -142,9 +124,5 @@
     }
   ],
   "category": "ai",
-  "platforms": [
-    "macos",
-    "windows",
-    "linux"
-  ]
+  "platforms": ["macos", "windows", "linux"]
 }

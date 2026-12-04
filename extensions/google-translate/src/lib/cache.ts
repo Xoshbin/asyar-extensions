@@ -4,11 +4,7 @@ import { sha1Hex } from './format';
 
 export const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
-export async function cacheKey(
-  from: string,
-  to: string,
-  text: string,
-): Promise<string> {
+export async function cacheKey(from: string, to: string, text: string): Promise<string> {
   const hash = await sha1Hex(text);
   return `tx:${from}:${to}:${hash}`;
 }

@@ -31,11 +31,41 @@ describe('buildSummaryText', () => {
 
   it('counts today-only non-interrupted focus sessions', () => {
     const history: HistoryEntry[] = [
-      { id: '1', phase: 'focus',       durationMinutes: 25, completedAt: D(2026, 4, 24, 13), wasInterrupted: false },
-      { id: '2', phase: 'focus',       durationMinutes: 24, completedAt: D(2026, 4, 24, 12), wasInterrupted: false },
-      { id: '3', phase: 'focus',       durationMinutes: 10, completedAt: D(2026, 4, 24, 11), wasInterrupted: true  },
-      { id: '4', phase: 'focus',       durationMinutes: 25, completedAt: D(2026, 4, 23, 14), wasInterrupted: false },
-      { id: '5', phase: 'short-break', durationMinutes: 5,  completedAt: D(2026, 4, 24, 11), wasInterrupted: false },
+      {
+        id: '1',
+        phase: 'focus',
+        durationMinutes: 25,
+        completedAt: D(2026, 4, 24, 13),
+        wasInterrupted: false,
+      },
+      {
+        id: '2',
+        phase: 'focus',
+        durationMinutes: 24,
+        completedAt: D(2026, 4, 24, 12),
+        wasInterrupted: false,
+      },
+      {
+        id: '3',
+        phase: 'focus',
+        durationMinutes: 10,
+        completedAt: D(2026, 4, 24, 11),
+        wasInterrupted: true,
+      },
+      {
+        id: '4',
+        phase: 'focus',
+        durationMinutes: 25,
+        completedAt: D(2026, 4, 23, 14),
+        wasInterrupted: false,
+      },
+      {
+        id: '5',
+        phase: 'short-break',
+        durationMinutes: 5,
+        completedAt: D(2026, 4, 24, 11),
+        wasInterrupted: false,
+      },
     ];
     const out = buildSummaryText({
       now: D(2026, 4, 24, 14),
@@ -50,9 +80,27 @@ describe('buildSummaryText', () => {
 
   it('emits a Recent sessions block with up to recentLimit rows', () => {
     const history: HistoryEntry[] = [
-      { id: 'a', phase: 'focus',       durationMinutes: 25, completedAt: D(2026, 4, 24, 13, 15), wasInterrupted: false },
-      { id: 'b', phase: 'short-break', durationMinutes: 5,  completedAt: D(2026, 4, 24, 12, 45), wasInterrupted: true  },
-      { id: 'c', phase: 'long-break',  durationMinutes: 15, completedAt: D(2026, 4, 24, 12, 0),  wasInterrupted: false },
+      {
+        id: 'a',
+        phase: 'focus',
+        durationMinutes: 25,
+        completedAt: D(2026, 4, 24, 13, 15),
+        wasInterrupted: false,
+      },
+      {
+        id: 'b',
+        phase: 'short-break',
+        durationMinutes: 5,
+        completedAt: D(2026, 4, 24, 12, 45),
+        wasInterrupted: true,
+      },
+      {
+        id: 'c',
+        phase: 'long-break',
+        durationMinutes: 15,
+        completedAt: D(2026, 4, 24, 12, 0),
+        wasInterrupted: false,
+      },
     ];
     const out = buildSummaryText({
       now: D(2026, 4, 24, 14),
@@ -70,7 +118,13 @@ describe('buildSummaryText', () => {
 
   it('omits the Recent sessions block when recentLimit is 0', () => {
     const history: HistoryEntry[] = [
-      { id: 'a', phase: 'focus', durationMinutes: 25, completedAt: D(2026, 4, 24, 13), wasInterrupted: false },
+      {
+        id: 'a',
+        phase: 'focus',
+        durationMinutes: 25,
+        completedAt: D(2026, 4, 24, 13),
+        wasInterrupted: false,
+      },
     ];
     const out = buildSummaryText({
       now: D(2026, 4, 24, 14),

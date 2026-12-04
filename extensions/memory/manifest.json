@@ -8,9 +8,7 @@
   "icon": "assets/icon.png",
   "searchable": true,
   "asyarSdk": "^4.17.0",
-  "permissions": [
-    "tools:register"
-  ],
+  "permissions": ["tools:register"],
   "commands": [
     {
       "id": "open",
@@ -44,9 +42,7 @@
             "description": "Optional short labels (≤5, ≤32 chars each)."
           }
         },
-        "required": [
-          "note"
-        ]
+        "required": ["note"]
       }
     },
     {
@@ -83,9 +79,7 @@
             "description": "Max entries to return. Default 20, max 100."
           }
         },
-        "required": [
-          "query"
-        ]
+        "required": ["query"]
       }
     },
     {
@@ -104,10 +98,7 @@
             "description": "Replacement text, phrased in third person."
           }
         },
-        "required": [
-          "id",
-          "note"
-        ]
+        "required": ["id", "note"]
       }
     },
     {
@@ -122,9 +113,7 @@
             "description": "The id to delete."
           }
         },
-        "required": [
-          "id"
-        ]
+        "required": ["id"]
       }
     },
     {
@@ -143,10 +132,7 @@
             "description": "true to pin, false to unpin."
           }
         },
-        "required": [
-          "id",
-          "pinned"
-        ]
+        "required": ["id", "pinned"]
       }
     },
     {
@@ -160,9 +146,5 @@
     }
   ],
   "category": "ai",
-  "platforms": [
-    "macos",
-    "windows",
-    "linux"
-  ]
+  "platforms": ["macos", "windows", "linux"]
 }

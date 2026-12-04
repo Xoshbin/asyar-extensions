@@ -16,9 +16,7 @@ export async function notifyFocusComplete(
   await notifService.sendBackground({ title: '🍅 Focus session complete!', body });
 }
 
-export async function notifyBreakComplete(
-  notifService: IFeedbackService,
-): Promise<void> {
+export async function notifyBreakComplete(notifService: IFeedbackService): Promise<void> {
   await notifService.sendBackground({
     title: '⏰ Break over!',
     body: 'Ready to focus? Start your next Pomodoro.',
