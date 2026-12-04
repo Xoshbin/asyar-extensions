@@ -53,10 +53,23 @@
 
   let selectedLayout = $derived(layouts[selectedLayoutIndex] ?? null);
 
+  type ResizeEdge = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
+  const RESIZE_EDGES: ReadonlyArray<{ edge: ResizeEdge; className: string }> = [
+    { edge: 'n', className: 'resize-edge resize-n' },
+    { edge: 's', className: 'resize-edge resize-s' },
+    { edge: 'e', className: 'resize-edge resize-e' },
+    { edge: 'w', className: 'resize-edge resize-w' },
+    { edge: 'nw', className: 'resize-corner resize-nw' },
+    { edge: 'ne', className: 'resize-corner resize-ne' },
+    { edge: 'sw', className: 'resize-corner resize-sw' },
+    { edge: 'se', className: 'resize-corner resize-se' },
+  ];
+
   let canvasEl = $state<HTMLDivElement | null>(null);
   let dragState = $state<{
     slotId: string;
     mode: 'move' | 'resize';
+    edge?: ResizeEdge;
     startX: number;
     startY: number;
     origXPct: number;
@@ -64,6 +77,29 @@
     origWidthPct: number;
     origHeightPct: number;
   } | null>(null);
+
+  let appSearchQuery = $state('');
+  let appDropdownOpen = $state(false);
+  let appHighlightIndex = $state(0);
+  let presetsDropdownOpen = $state(false);
+
+  let filteredAppOptions = $derived.by(() => {
+    const q = appSearchQuery.trim().toLowerCase();
+    if (!q) return appOptions;
+    return appOptions.filter(
+      (a) =>
+        a.name.toLowerCase().includes(q) ||
+        (a.bundleId && a.bundleId.toLowerCase().includes(q)),
+    );
+  });
+
+  $effect(() => {
+    // Reset app picker search whenever the selected slot changes
+    selectedSlotId;
+    appSearchQuery = '';
+    appDropdownOpen = false;
+    appHighlightIndex = 0;
+  });
 
   let selectedSlot = $derived(
     editingLayout?.slots.find((s) => s.id === selectedSlotId) ?? null,
@@ -376,9 +412,22 @@
   });
 
   function onWindowKeydown(e: KeyboardEvent) {
-    if (editingLayout) return;
-    const tag = (e.target as HTMLElement | null)?.tagName;
-    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    const target = e.target as HTMLElement | null;
+    const tag = target?.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || target?.isContentEditable) {
+      return;
+    }
+
+    if (editingLayout) {
+      if ((e.key === 'Backspace' || e.key === 'Delete') && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        if (selectedSlotId) {
+          e.preventDefault();
+          removeSlot(selectedSlotId);
+        }
+      }
+      return;
+    }
+
     if (layouts.length === 0) return;
 
     if (e.key === 'ArrowDown') {
@@ -430,12 +479,18 @@
     }
   }
 
-  function onSlotPointerDown(e: PointerEvent, slot: WindowSlot, mode: 'move' | 'resize') {
+  function onSlotPointerDown(
+    e: PointerEvent,
+    slot: WindowSlot,
+    mode: 'move' | 'resize',
+    edge?: ResizeEdge,
+  ) {
     e.stopPropagation();
     selectedSlotId = slot.id;
     dragState = {
       slotId: slot.id,
       mode,
+      edge,
       startX: e.clientX,
       startY: e.clientY,
       origXPct: slot.xPct,
@@ -460,9 +515,35 @@
     if (dragState.mode === 'move') {
       slot.xPct = Math.min(Math.max(0, dragState.origXPct + dxPct), 100 - slot.widthPct);
       slot.yPct = Math.min(Math.max(0, dragState.origYPct + dyPct), 100 - slot.heightPct);
-    } else {
-      slot.widthPct = Math.min(Math.max(10, dragState.origWidthPct + dxPct), 100 - slot.xPct);
-      slot.heightPct = Math.min(Math.max(10, dragState.origHeightPct + dyPct), 100 - slot.yPct);
+      return;
+    }
+
+    const edge = dragState.edge ?? 'se';
+    const minSize = 10;
+
+    if (edge.includes('e')) {
+      slot.widthPct = Math.min(
+        Math.max(minSize, dragState.origWidthPct + dxPct),
+        100 - dragState.origXPct,
+      );
+    }
+    if (edge.includes('s')) {
+      slot.heightPct = Math.min(
+        Math.max(minSize, dragState.origHeightPct + dyPct),
+        100 - dragState.origYPct,
+      );
+    }
+    if (edge.includes('w')) {
+      const rightEdge = dragState.origXPct + dragState.origWidthPct;
+      const nextX = Math.min(Math.max(0, dragState.origXPct + dxPct), rightEdge - minSize);
+      slot.xPct = nextX;
+      slot.widthPct = rightEdge - nextX;
+    }
+    if (edge.includes('n')) {
+      const bottomEdge = dragState.origYPct + dragState.origHeightPct;
+      const nextY = Math.min(Math.max(0, dragState.origYPct + dyPct), bottomEdge - minSize);
+      slot.yPct = nextY;
+      slot.heightPct = bottomEdge - nextY;
     }
   }
 
@@ -470,16 +551,42 @@
     dragState = null;
   }
 
-  function onAppSelectChange(slot: WindowSlot, value: string) {
-    if (!value) {
+  function selectAppForSlot(slot: WindowSlot, app: { name: string; bundleId?: string | null } | null) {
+    if (!app) {
       slot.appName = '';
       slot.appBundleId = null;
-      return;
+    } else {
+      slot.appName = app.name;
+      slot.appBundleId = app.bundleId ?? null;
     }
-    const found = appOptions.find((a) => (a.bundleId || a.name) === value);
-    if (found) {
-      slot.appName = found.name;
-      slot.appBundleId = found.bundleId ?? null;
+    appSearchQuery = '';
+    appDropdownOpen = false;
+    appHighlightIndex = 0;
+  }
+
+  function onAppSearchKeydown(e: KeyboardEvent, slot: WindowSlot) {
+    const items = filteredAppOptions;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      appDropdownOpen = true;
+      if (items.length > 0) {
+        appHighlightIndex = (appHighlightIndex + 1) % items.length;
+      }
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      appDropdownOpen = true;
+      if (items.length > 0) {
+        appHighlightIndex = (appHighlightIndex - 1 + items.length) % items.length;
+      }
+    } else if (e.key === 'Enter' && appDropdownOpen) {
+      e.preventDefault();
+      const chosen = items[appHighlightIndex];
+      if (chosen) {
+        selectAppForSlot(slot, chosen);
+      }
+    } else if (e.key === 'Escape') {
+      appDropdownOpen = false;
+      appSearchQuery = '';
     }
   }
 </script>
@@ -523,11 +630,47 @@
           </button>
         {/each}
       </div>
-      <div class="template-chips">
-        {#each PRESET_TEMPLATES as tpl, idx}
-          <button class="chip" onclick={() => applyTemplate(idx)}>{tpl.label}</button>
-        {/each}
-        <button class="chip" onclick={addSlot}>+ Slot</button>
+      <div class="editor-actions-bar">
+        <div
+          class="presets-dropdown-wrap"
+          onfocusout={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+              presetsDropdownOpen = false;
+            }
+          }}
+        >
+          <button
+            type="button"
+            class="chip presets-trigger"
+            aria-haspopup="menu"
+            aria-expanded={presetsDropdownOpen}
+            onclick={() => (presetsDropdownOpen = !presetsDropdownOpen)}
+            onkeydown={(e) => {
+              if (e.key === 'Escape') presetsDropdownOpen = false;
+            }}
+          >
+            Presets ▾
+          </button>
+          {#if presetsDropdownOpen}
+            <div class="presets-menu" role="menu" aria-label="Layout Presets">
+              {#each PRESET_TEMPLATES as tpl, idx}
+                <button
+                  type="button"
+                  role="menuitem"
+                  class="presets-menu-item"
+                  title="Apply {tpl.label} preset (replaces slots on this display)"
+                  onclick={() => {
+                    applyTemplate(idx);
+                    presetsDropdownOpen = false;
+                  }}
+                >
+                  {tpl.label}
+                </button>
+              {/each}
+            </div>
+          {/if}
+        </div>
+        <button class="chip add-slot-btn" onclick={addSlot}>+ Add Slot</button>
       </div>
     </div>
 
@@ -554,31 +697,99 @@
             >
               <span class="slot-label">{slot.appName || 'Any / Unassigned'}</span>
               <span class="slot-dims">{slot.widthPct}% × {slot.heightPct}%</span>
-              <div
-                class="resize-handle"
-                onpointerdown={(e) => onSlotPointerDown(e, slot, 'resize')}
-                role="presentation"
-              ></div>
+              {#each RESIZE_EDGES as item (item.edge)}
+                <div
+                  class={item.className}
+                  onpointerdown={(e) => onSlotPointerDown(e, slot, 'resize', item.edge)}
+                  role="presentation"
+                ></div>
+              {/each}
+              <div class="resize-corner-indicator" aria-hidden="true"></div>
             </div>
           {/each}
         </div>
-        <p class="hint">Drag boxes to move, drag bottom-right corner to resize (Hold Shift for 1% precision).</p>
+        <p class="hint">
+          Drag boxes to move, drag any edge or corner to resize (Hold Shift for 1% precision). Press Backspace to remove selected slot.
+        </p>
       </div>
 
       <aside class="inspector">
         {#if selectedSlot}
-          <div class="field">
-            <label for="slot-app">Application</label>
-            <select
-              id="slot-app"
-              value={selectedSlot.appBundleId || selectedSlot.appName}
-              onchange={(e) => onAppSelectChange(selectedSlot!, e.currentTarget.value)}
-            >
-              <option value="">Select an app…</option>
-              {#each appOptions as app}
-                <option value={app.bundleId || app.name}>{app.name}</option>
-              {/each}
-            </select>
+          <div class="field app-picker">
+            <label for="slot-app-search">Application</label>
+            <div class="app-search-wrap">
+              <input
+                id="slot-app-search"
+                type="text"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                spellcheck={false}
+                placeholder={selectedSlot.appName || 'Search apps…'}
+                value={appDropdownOpen ? appSearchQuery : selectedSlot.appName}
+                onfocus={() => {
+                  appDropdownOpen = true;
+                  appSearchQuery = '';
+                  appHighlightIndex = 0;
+                }}
+                oninput={(e) => {
+                  appSearchQuery = e.currentTarget.value;
+                  appDropdownOpen = true;
+                  appHighlightIndex = 0;
+                }}
+                onblur={() => {
+                  appDropdownOpen = false;
+                  appSearchQuery = '';
+                }}
+                onkeydown={(e) => onAppSearchKeydown(e, selectedSlot!)}
+              />
+              {#if selectedSlot.appName}
+                <button
+                  type="button"
+                  class="app-clear-btn"
+                  title="Clear assigned app"
+                  onmousedown={(e) => {
+                    e.preventDefault();
+                    selectAppForSlot(selectedSlot!, null);
+                  }}
+                >
+                  ×
+                </button>
+              {/if}
+            </div>
+            {#if appDropdownOpen}
+              <div class="app-dropdown" role="listbox" aria-label="Applications">
+                <button
+                  type="button"
+                  class="app-option muted"
+                  onmousedown={(e) => {
+                    e.preventDefault();
+                    selectAppForSlot(selectedSlot!, null);
+                  }}
+                >
+                  Any / Unassigned
+                </button>
+                {#if filteredAppOptions.length === 0}
+                  <div class="app-empty">No matching apps</div>
+                {:else}
+                  {#each filteredAppOptions as app, idx (app.bundleId || app.name)}
+                    <button
+                      type="button"
+                      class="app-option"
+                      class:highlighted={idx === appHighlightIndex}
+                      class:selected={selectedSlot.appBundleId === (app.bundleId ?? null) &&
+                        selectedSlot.appName === app.name}
+                      onmousedown={(e) => {
+                        e.preventDefault();
+                        selectAppForSlot(selectedSlot!, app);
+                      }}
+                    >
+                      {app.name}
+                    </button>
+                  {/each}
+                {/if}
+              </div>
+            {/if}
           </div>
 
           <div class="grid-2">
@@ -755,10 +966,61 @@
   }
 
   .monitor-tabs,
-  .template-chips {
+  .editor-actions-bar {
     display: flex;
-    gap: 6px;
+    align-items: center;
+    gap: 8px;
     flex-wrap: wrap;
+  }
+
+  .presets-dropdown-wrap {
+    position: relative;
+    z-index: 35;
+  }
+
+  .presets-trigger {
+    font-weight: 500;
+  }
+
+  .presets-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    min-width: 140px;
+    border-radius: 6px;
+    border: 1px solid var(--border-primary, rgba(255, 255, 255, 0.18));
+    background: var(--bg-elevated, #1e1e24);
+    backdrop-filter: blur(20px);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 4px;
+  }
+
+  .presets-menu-item {
+    flex-shrink: 0;
+    width: 100%;
+    text-align: left;
+    padding: 6px 8px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    font-size: 12px;
+    line-height: 1.3;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .presets-menu-item:hover {
+    background: rgba(59, 130, 246, 0.22);
+  }
+
+  .add-slot-btn {
+    border-style: dashed;
+    font-weight: 500;
   }
 
   .chip {
@@ -835,15 +1097,168 @@
     opacity: 0.8;
   }
 
-  .resize-handle {
+  .resize-edge,
+  .resize-corner {
     position: absolute;
-    right: 2px;
-    bottom: 2px;
-    width: 10px;
-    height: 10px;
+    z-index: 3;
+  }
+
+  .resize-n {
+    top: 0;
+    left: 12px;
+    right: 12px;
+    height: 8px;
+    cursor: ns-resize;
+  }
+
+  .resize-s {
+    bottom: 0;
+    left: 12px;
+    right: 12px;
+    height: 8px;
+    cursor: ns-resize;
+  }
+
+  .resize-e {
+    right: 0;
+    top: 12px;
+    bottom: 12px;
+    width: 8px;
+    cursor: ew-resize;
+  }
+
+  .resize-w {
+    left: 0;
+    top: 12px;
+    bottom: 12px;
+    width: 8px;
+    cursor: ew-resize;
+  }
+
+  .resize-corner {
+    width: 16px;
+    height: 16px;
+    z-index: 4;
+  }
+
+  .resize-nw {
+    top: 0;
+    left: 0;
+    cursor: nwse-resize;
+  }
+
+  .resize-ne {
+    top: 0;
+    right: 0;
+    cursor: nesw-resize;
+  }
+
+  .resize-sw {
+    bottom: 0;
+    left: 0;
+    cursor: nesw-resize;
+  }
+
+  .resize-se {
+    bottom: 0;
+    right: 0;
+    cursor: nwse-resize;
+  }
+
+  .resize-corner-indicator {
+    position: absolute;
+    right: 3px;
+    bottom: 3px;
+    width: 9px;
+    height: 9px;
     border-right: 2px solid currentColor;
     border-bottom: 2px solid currentColor;
-    cursor: nwse-resize;
+    pointer-events: none;
+    opacity: 0.85;
+  }
+
+  .app-picker {
+    position: relative;
+    z-index: 30;
+  }
+
+  .app-search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .app-search-wrap input {
+    width: 100%;
+    padding-right: 24px;
+  }
+
+  .app-clear-btn {
+    position: absolute;
+    right: 4px;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary, #9ca3af);
+    cursor: pointer;
+    font-size: 14px;
+    line-height: 1;
+    padding: 2px 4px;
+  }
+
+  .app-clear-btn:hover {
+    color: inherit;
+  }
+
+  .app-dropdown {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    max-height: 200px;
+    overflow-y: auto;
+    border-radius: 6px;
+    border: 1px solid var(--border-primary, rgba(255, 255, 255, 0.18));
+    background: var(--bg-elevated, #1e1e24);
+    backdrop-filter: blur(20px);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 4px;
+  }
+
+  .app-option {
+    flex-shrink: 0;
+    width: 100%;
+    text-align: left;
+    padding: 6px 8px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    font-size: 12px;
+    line-height: 1.3;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .app-option:hover,
+  .app-option.highlighted {
+    background: rgba(59, 130, 246, 0.22);
+  }
+
+  .app-option.selected {
+    font-weight: 600;
+  }
+
+  .app-option.muted,
+  .app-empty {
+    color: var(--text-secondary, #9ca3af);
+    font-size: 11px;
+    padding: 5px 8px;
   }
 
   .inspector {
@@ -863,7 +1278,6 @@
     font-size: 11px;
   }
 
-  .field select,
   .field input {
     padding: 5px 7px;
     border-radius: 5px;
