@@ -1,0 +1,161 @@
+{
+  "id": "org.asyar.pomodoro",
+  "name": "Pomodoro Timer",
+  "version": "2.3.1",
+  "description": "Focus timer using the Pomodoro technique. Configurable focus and break durations, session tracking, and background phase detection.",
+  "author": "Asyar",
+  "searchable": true,
+  "icon": "assets/icon.png",
+  "asyarSdk": "^4.17.0",
+  "permissions": [
+    "notifications:send",
+    "clipboard:write",
+    "shell:open-url"
+  ],
+  "preferences": [
+    {
+      "name": "focusMinutes",
+      "type": "number",
+      "title": "Focus duration",
+      "description": "Length of a focus session in minutes (5–60).",
+      "default": 25
+    },
+    {
+      "name": "shortBreakMinutes",
+      "type": "number",
+      "title": "Short break",
+      "description": "Length of a short break in minutes (1–15).",
+      "default": 5
+    },
+    {
+      "name": "longBreakMinutes",
+      "type": "number",
+      "title": "Long break",
+      "description": "Length of a long break in minutes (10–30).",
+      "default": 15
+    },
+    {
+      "name": "sessionsBeforeLongBreak",
+      "type": "number",
+      "title": "Sessions before long break",
+      "description": "Number of focus sessions before a long break kicks in (1–8).",
+      "default": 4
+    },
+    {
+      "name": "autoStartBreaks",
+      "type": "checkbox",
+      "title": "Auto-start breaks",
+      "description": "Automatically start the next break when a focus session ends.",
+      "default": false
+    },
+    {
+      "name": "autoStartFocus",
+      "type": "checkbox",
+      "title": "Auto-start focus",
+      "description": "Automatically start the next focus session when a break ends.",
+      "default": false
+    }
+  ],
+  "actions": [
+    {
+      "id": "copy-summary",
+      "title": "Copy Session Summary",
+      "description": "Copy today's Pomodoro summary to clipboard",
+      "icon": "📋",
+      "category": "History"
+    },
+    {
+      "id": "learn-more",
+      "title": "Learn About Pomodoro",
+      "description": "Open the Pomodoro Technique on Wikipedia",
+      "icon": "🔗",
+      "category": "About"
+    }
+  ],
+  "commands": [
+    {
+      "id": "start-timer",
+      "name": "Start Pomodoro",
+      "description": "Start a focus session",
+      "icon": "▶️",
+      "mode": "background"
+    },
+    {
+      "id": "open-timer",
+      "name": "Pomodoro Timer",
+      "description": "Open the timer view with live countdown",
+      "mode": "view",
+      "component": "TimerView",
+      "searchBarAccessory": {
+        "type": "dropdown",
+        "default": "all",
+        "options": [
+          {
+            "value": "all",
+            "title": "All Activity"
+          },
+          {
+            "value": "focus",
+            "title": "Focus Only"
+          },
+          {
+            "value": "breaks",
+            "title": "Breaks Only"
+          },
+          {
+            "value": "stats",
+            "title": "Today's Stats"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tick",
+      "name": "Pomodoro Tick",
+      "description": "Background tick that advances the timer and fires phase-end notifications when the iframe is suspended",
+      "schedule": {
+        "intervalSeconds": 60
+      },
+      "mode": "background",
+      "searchable": false
+    },
+    {
+      "id": "pause-timer",
+      "name": "Pause Pomodoro",
+      "description": "Pause the running timer",
+      "icon": "⏸️",
+      "mode": "background"
+    },
+    {
+      "id": "resume-timer",
+      "name": "Resume Pomodoro",
+      "description": "Resume a paused timer",
+      "icon": "▶️",
+      "mode": "background"
+    },
+    {
+      "id": "stop-timer",
+      "name": "Stop Pomodoro",
+      "description": "Stop and reset the timer",
+      "icon": "⏹️",
+      "mode": "background"
+    },
+    {
+      "id": "skip-timer",
+      "name": "Skip Phase",
+      "description": "Skip to the next phase",
+      "icon": "⏭️",
+      "mode": "background"
+    }
+  ],
+  "type": "extension",
+  "background": {
+    "main": "dist/worker.js"
+  },
+  "category": "productivity",
+  "platforms": [
+    "macos",
+    "windows",
+    "linux"
+  ]
+}
