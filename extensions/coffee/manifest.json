@@ -1,0 +1,162 @@
+{
+  "id": "org.asyar.coffee",
+  "name": "Coffee",
+  "version": "1.4.1",
+  "description": "Prevent your computer from sleeping. Cross-platform sleep-prevention utility.",
+  "author": "Asyar",
+  "searchable": true,
+  "icon": "assets/icon.png",
+  "asyarSdk": "^4.17.0",
+  "permissions": [
+    "power:inhibit",
+    "preferences:read",
+    "timers:schedule",
+    "timers:cancel",
+    "timers:list",
+    "application:read",
+    "app:frontmost-watch",
+    "systemEvents:read",
+    "notifications:send"
+  ],
+  "preferences": [
+    {
+      "name": "preventDisplay",
+      "type": "checkbox",
+      "title": "Prevent display sleep",
+      "description": "Keep the screen on.",
+      "default": true
+    },
+    {
+      "name": "preventSystem",
+      "type": "checkbox",
+      "title": "Prevent system sleep",
+      "description": "Keep the computer from entering system idle sleep.",
+      "default": true
+    },
+    {
+      "name": "preventDisk",
+      "type": "checkbox",
+      "title": "Prevent disk sleep",
+      "description": "macOS-only — Linux/Windows ignore this option.",
+      "default": true
+    },
+    {
+      "name": "showTray",
+      "type": "checkbox",
+      "title": "Show tray icon",
+      "default": false
+    },
+    {
+      "name": "hideTrayWhenIdle",
+      "type": "checkbox",
+      "title": "Hide tray icon when decaffeinated",
+      "description": "Only applies when \"Show tray icon\" is on.",
+      "default": false
+    }
+  ],
+  "commands": [
+    {
+      "id": "caffeinate",
+      "name": "Caffeinate",
+      "description": "Prevent your computer from sleeping indefinitely",
+      "mode": "background"
+    },
+    {
+      "id": "decaffeinate",
+      "name": "Decaffeinate",
+      "description": "Release the current caffeination",
+      "icon": "🛑",
+      "mode": "background"
+    },
+    {
+      "id": "caffeinate-toggle",
+      "name": "Toggle Caffeination",
+      "description": "Caffeinate if idle, decaffeinate if active",
+      "icon": "🔁",
+      "mode": "background"
+    },
+    {
+      "id": "caffeinate-for",
+      "name": "Caffeinate For",
+      "description": "Prevent sleep for a specified duration",
+      "icon": "⏲️",
+      "requireAnyOf": [
+        "hours",
+        "minutes",
+        "seconds"
+      ],
+      "arguments": [
+        {
+          "name": "hours",
+          "type": "number",
+          "placeholder": "Hours",
+          "default": 0
+        },
+        {
+          "name": "minutes",
+          "type": "number",
+          "placeholder": "Minutes",
+          "default": 0
+        },
+        {
+          "name": "seconds",
+          "type": "number",
+          "placeholder": "Seconds",
+          "default": 0
+        }
+      ],
+      "mode": "background"
+    },
+    {
+      "id": "caffeinate-until",
+      "name": "Caffeinate Until",
+      "description": "Prevent sleep until a specified clock time (HH:mm, 24-hour)",
+      "icon": "🕐",
+      "arguments": [
+        {
+          "name": "time",
+          "type": "text",
+          "placeholder": "HH:mm (24h) — wraps to tomorrow if already past",
+          "required": true
+        }
+      ],
+      "mode": "background"
+    },
+    {
+      "id": "caffeinate-while",
+      "name": "Caffeinate While",
+      "description": "Prevent sleep while a selected application is running",
+      "icon": "🪟",
+      "mode": "view",
+      "component": "CaffeinateWhileView"
+    },
+    {
+      "id": "status",
+      "name": "Caffeination Status",
+      "description": "Show the current caffeination state",
+      "icon": "ℹ️",
+      "mode": "background"
+    },
+    {
+      "id": "index",
+      "name": "Status (Background)",
+      "description": "Refresh the tray item's elapsed-time label",
+      "icon": "⏱️",
+      "schedule": {
+        "intervalSeconds": 60
+      },
+      "mode": "background",
+      "searchable": false
+    }
+  ],
+  "type": "extension",
+  "background": {
+    "main": "dist/worker.js"
+  },
+  "category": "utilities",
+  "platforms": [
+    "macos",
+    "windows",
+    "linux"
+  ]
+}
