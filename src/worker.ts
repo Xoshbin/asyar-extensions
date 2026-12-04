@@ -7,6 +7,7 @@ import type {
   IFeedbackService,
   IStorageService,
   IWindowManagementService,
+  WindowBounds,
 } from 'asyar-sdk/contracts';
 import manifest from '../manifest.json';
 import { matchWindowForSlot, pctToBounds } from './lib/geometry';
@@ -14,6 +15,32 @@ import { loadLayouts } from './lib/storage';
 import type { WindowLayout } from './lib/types';
 
 const COMMAND_PREFIX = 'layout_';
+const PREVIOUS_BOUNDS_KEY = 'window_layouts_previous_bounds';
+
+const PRESET_AND_DISPLAY_COMMANDS = new Set([
+  'left-half',
+  'right-half',
+  'top-half',
+  'bottom-half',
+  'top-left-quarter',
+  'top-right-quarter',
+  'bottom-left-quarter',
+  'bottom-right-quarter',
+  'left-third',
+  'center-third',
+  'right-third',
+  'left-two-thirds',
+  'right-two-thirds',
+  'first-fourth',
+  'second-fourth',
+  'third-fourth',
+  'last-fourth',
+  'center',
+  'almost-maximize',
+  'maximize',
+  'previous-display',
+  'next-display',
+]);
 
 const ctx = new WorkerExtensionContext();
 ctx.setExtensionId(manifest.id);
@@ -22,6 +49,45 @@ const storage = ctx.getService<IStorageService>('storage');
 const windowService = ctx.getService<IWindowManagementService>('window');
 const commands = ctx.getService<ICommandService>('commands');
 const feedback = ctx.getService<IFeedbackService>('feedback');
+
+function formatPresetLabel(presetId: string): string {
+  return presetId
+    .split('-')
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
+}
+
+async function applyPresetCommand(presetId: string): Promise<void> {
+  try {
+    try {
+      const current = await windowService.getWindowBounds();
+      await storage.set(PREVIOUS_BOUNDS_KEY, JSON.stringify(current));
+    } catch {
+      // Best-effort save of previous bounds
+    }
+    await windowService.applyPreset(presetId);
+    await feedback.showHUD(formatPresetLabel(presetId));
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    await feedback.showHUD(`Failed to apply layout: ${msg}`, { severity: 'error' });
+  }
+}
+
+async function restorePreviousBounds(): Promise<void> {
+  try {
+    const raw = await storage.get(PREVIOUS_BOUNDS_KEY);
+    if (!raw) {
+      await feedback.showHUD('Nothing to restore', { severity: 'warning' });
+      return;
+    }
+    const prev = (typeof raw === 'string' ? JSON.parse(raw) : raw) as WindowBounds;
+    await windowService.setWindowBounds(prev);
+    await feedback.showHUD('Restored');
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    await feedback.showHUD(`Failed to restore window: ${msg}`, { severity: 'error' });
+  }
+}
 
 async function syncDynamicCommands(): Promise<void> {
   try {
@@ -97,6 +163,16 @@ class WindowLayoutsExtension implements Extension {
   async deactivate(): Promise<void> {}
 
   async executeCommand(commandId: string): Promise<unknown> {
+    if (commandId === 'restore') {
+      await restorePreviousBounds();
+      return { type: 'no-view' };
+    }
+
+    if (PRESET_AND_DISPLAY_COMMANDS.has(commandId)) {
+      await applyPresetCommand(commandId);
+      return { type: 'no-view' };
+    }
+
     if (commandId.startsWith(COMMAND_PREFIX)) {
       const layoutId = commandId.slice(COMMAND_PREFIX.length);
       const layouts = await loadLayouts(storage);
