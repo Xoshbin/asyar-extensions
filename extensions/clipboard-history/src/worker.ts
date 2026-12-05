@@ -10,7 +10,6 @@ const clipboard = context.getService<IClipboardHistoryService>('clipboard');
 
 async function activate(): Promise<void> {
   try {
-    await clipboard.initialize();
     await clipboard.subscribeCapture();
     log.info('Clipboard History Tier 2 worker activated');
   } catch (err) {
