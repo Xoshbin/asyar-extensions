@@ -39,6 +39,10 @@ function shiftIndex(current: number, length: number, direction: 'up' | 'down'): 
   return (current + 1) % length;
 }
 
+function toPlainItem(item: ClipboardHistoryItem): ClipboardHistoryItem {
+  return JSON.parse(JSON.stringify(item)) as ClipboardHistoryItem;
+}
+
 export class ClipboardViewStateClass {
   searchQuery = $state('');
   lastSearch = $state(Date.now());
@@ -427,7 +431,7 @@ export class ClipboardViewStateClass {
       if (!source) return;
       const plainText = await this.getPlainText(source);
       await this.clipboardService.pasteItem({
-        ...source,
+        ...toPlainItem(source),
         type: ClipboardItemType.Text,
         content: plainText,
       });
@@ -492,7 +496,7 @@ export class ClipboardViewStateClass {
     try {
       const payload = item.content ? item : await this.fetchFullItem(item.id);
       if (payload) {
-        await this.clipboardService.pasteItem(payload);
+        await this.clipboardService.pasteItem(toPlainItem(payload));
       }
     } catch (error) {
       this.logService?.error(`Failed to handle item action: ${error}`);
@@ -510,7 +514,7 @@ export class ClipboardViewStateClass {
     try {
       const payload = item.content ? item : await this.fetchFullItem(item.id);
       if (!payload) return false;
-      await this.clipboardService.writeToClipboard(payload);
+      await this.clipboardService.writeToClipboard(toPlainItem(payload));
       await this.feedbackService?.showHUD('Copied to Clipboard');
       return true;
     } catch (error) {

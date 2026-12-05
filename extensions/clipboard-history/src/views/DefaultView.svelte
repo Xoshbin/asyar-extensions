@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy, onMount, tick } from 'svelte';
   import {
     ActionContext,
     ClipboardItemType,
@@ -33,6 +33,13 @@
   import manifest from '../../manifest.json';
   import { fetchUrlContent, type FetchResult } from '../urlFetcher';
   import {
+    MAX_PREVIEW_CHARS,
+    handleMarkdownCopyClick,
+    isContentTruncated,
+    renderMarkdown,
+    sanitizeHtml,
+  } from '../previewRender';
+  import {
     FILE_THUMB_DIM,
     IMAGE_EXT_RE,
     fileNameOf,
@@ -55,6 +62,14 @@
   let platform = $state<'macos' | 'windows' | 'linux'>('macos');
   let listEl = $state<HTMLDivElement | null>(null);
   let detailEl = $state<HTMLDivElement | null>(null);
+  let previewContextMenu = $state<{
+    x: number;
+    y: number;
+    path: string;
+    isImage: boolean;
+    item: ClipboardHistoryItem;
+  } | null>(null);
+  let contextMenuEl = $state<HTMLDivElement | null>(null);
 
   const FILTER_LABELS: Record<string, string> = {
     'features.clipboard.filter_all_types': 'All Types',
@@ -624,15 +639,149 @@
     const query = clipboardViewState.parsedQuery.textQuery;
     const _id = selected?.id;
     const _fullId = fullItem?.id;
+    const _rendered = clipboardViewState.showRenderedHtml;
     if (!detailEl) return;
     const timer = setTimeout(() => {
       if (!detailEl) return;
-      for (const el of Array.from(detailEl.querySelectorAll<HTMLElement>('.text-preview'))) {
+      for (const el of Array.from(
+        detailEl.querySelectorAll<HTMLElement>('.text-preview, .html-preview, .md-content'),
+      )) {
         highlightInElement(el, query);
       }
     }, 30);
     return () => clearTimeout(timer);
   });
+
+  // Dismiss preview context menu when selected item changes.
+  $effect(() => {
+    const _id = selected?.id;
+    previewContextMenu = null;
+  });
+
+  // Dismiss preview context menu on outside click, Escape, scroll, or blur.
+  $effect(() => {
+    if (!previewContextMenu) return;
+
+    const handlePointerDown = (e: Event) => {
+      if (contextMenuEl && e.target instanceof Node && !contextMenuEl.contains(e.target)) {
+        previewContextMenu = null;
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        previewContextMenu = null;
+      }
+    };
+    const dismiss = () => {
+      previewContextMenu = null;
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown, true);
+    window.addEventListener('keydown', handleKeyDown, true);
+    window.addEventListener('scroll', dismiss, true);
+    window.addEventListener('blur', dismiss);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown, true);
+      window.removeEventListener('keydown', handleKeyDown, true);
+      window.removeEventListener('scroll', dismiss, true);
+      window.removeEventListener('blur', dismiss);
+    };
+  });
+
+  async function openPreviewContextMenu(
+    e: MouseEvent,
+    item: ClipboardHistoryItem,
+    path: string | undefined,
+    isImage: boolean,
+  ): Promise<void> {
+    e.preventDefault();
+    e.stopPropagation();
+    const resolvedPath =
+      path && !path.startsWith('data:')
+        ? path
+        : ((await clipboardViewState.fetchFullItem(item.id))?.content ?? '');
+    if (!resolvedPath || resolvedPath.startsWith('data:')) {
+      previewContextMenu = null;
+      return;
+    }
+    previewContextMenu = { x: e.clientX, y: e.clientY, path: resolvedPath, isImage, item };
+    await tick();
+    if (!contextMenuEl || !previewContextMenu) return;
+    const rect = contextMenuEl.getBoundingClientRect();
+    const pad = 8;
+    const clampedX = Math.max(pad, Math.min(e.clientX, window.innerWidth - rect.width - pad));
+    const clampedY = Math.max(pad, Math.min(e.clientY, window.innerHeight - rect.height - pad));
+    if (clampedX !== previewContextMenu.x || clampedY !== previewContextMenu.y) {
+      previewContextMenu = { ...previewContextMenu, x: clampedX, y: clampedY };
+    }
+    contextMenuEl.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+  }
+
+  async function handleContextOpen(): Promise<void> {
+    const menu = previewContextMenu;
+    if (!menu) return;
+    previewContextMenu = null;
+    await clipboardViewState.openerService?.openPath(menu.path);
+  }
+
+  async function handleContextReveal(): Promise<void> {
+    const menu = previewContextMenu;
+    if (!menu) return;
+    previewContextMenu = null;
+    await clipboardViewState.openerService?.reveal(menu.path);
+  }
+
+  async function handleContextCopyText(): Promise<void> {
+    const menu = previewContextMenu;
+    if (!menu) return;
+    previewContextMenu = null;
+    await clipboardViewState.copyTextFromImage(menu.item);
+  }
+
+  function handleContextMenuKeydown(e: KeyboardEvent): void {
+    if (!contextMenuEl) return;
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Home' && e.key !== 'End') {
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    const items = Array.from(contextMenuEl.querySelectorAll<HTMLElement>('[role="menuitem"]'));
+    if (items.length === 0) return;
+    const currentIndex = items.indexOf(document.activeElement as HTMLElement);
+    let nextIndex = 0;
+    if (e.key === 'ArrowDown') {
+      nextIndex = currentIndex === -1 ? 0 : (currentIndex + 1) % items.length;
+    } else if (e.key === 'ArrowUp') {
+      nextIndex = currentIndex <= 0 ? items.length - 1 : currentIndex - 1;
+    } else if (e.key === 'End') {
+      nextIndex = items.length - 1;
+    }
+    items[nextIndex]?.focus();
+  }
+
+  async function copyCodeBlock(code: string): Promise<boolean> {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(code);
+        return true;
+      }
+    } catch {
+      // Fall through to clipboardService fallback
+    }
+    if (clipboardViewState.clipboardService) {
+      await clipboardViewState.clipboardService.writeToClipboard({
+        id: `code-${Date.now()}`,
+        type: ClipboardItemType.Text,
+        content: code,
+        createdAt: Date.now(),
+        favorite: false,
+      });
+      return true;
+    }
+    return false;
+  }
 
   let stopSearchBar: (() => void) | undefined;
   let stopSearch: (() => void) | undefined;
@@ -758,6 +907,13 @@
                 class="preview-image"
                 src={imageSrc}
                 alt="Clipboard"
+                oncontextmenu={(e) =>
+                  void openPreviewContextMenu(
+                    e,
+                    selected,
+                    fullItem?.id === selected.id ? fullItem.content : selected.content,
+                    true,
+                  )}
                 onload={(e) => {
                   const img = e.currentTarget as HTMLImageElement;
                   if (img.naturalWidth && img.naturalHeight) {
@@ -779,6 +935,13 @@
                 class="preview-image"
                 src={soloThumb}
                 alt={fileNameOf(paths[0])}
+                oncontextmenu={(e) =>
+                  void openPreviewContextMenu(
+                    e,
+                    selected,
+                    paths[0],
+                    IMAGE_EXT_RE.test(paths[0]),
+                  )}
                 onload={(e) => {
                   const img = e.currentTarget as HTMLImageElement;
                   if (img.naturalWidth && img.naturalHeight) {
@@ -790,7 +953,12 @@
           {:else}
             <div class="files-list">
               {#each paths as p}
-                <div class="file-row">
+                <!-- svelte-ignore a11y_no_static_element_interactions -->
+                <div
+                  class="file-row"
+                  oncontextmenu={(e) =>
+                    void openPreviewContextMenu(e, selected, p, IMAGE_EXT_RE.test(p))}
+                >
                   {#if fileThumbnails[p]}
                     <img class="file-thumb" src={fileThumbnails[p] ?? ''} alt={fileNameOf(p)} />
                   {/if}
@@ -804,10 +972,49 @@
           {/if}
         {:else if isUrl && urlPreviewState?.result && urlPreviewState.result !== 'loading' && urlPreviewState.result.status === 'ok' && urlHtml}
           <iframe class="url-frame" title="URL Preview" srcdoc={urlHtml} sandbox=""></iframe>
-        {:else if selected.type === ClipboardItemType.Html && clipboardViewState.showRenderedHtml}
-          <div class="text-preview">{effectiveContent}</div>
+        {:else if selected.type === ClipboardItemType.Html}
+          {#if clipboardViewState.showRenderedHtml}
+            <div class="html-preview">{@html sanitizeHtml(effectiveContent)}</div>
+          {:else}
+            <pre class="text-preview">{effectiveContent.slice(0, MAX_PREVIEW_CHARS)}</pre>
+            {#if isContentTruncated(effectiveContent)}
+              <div class="truncation-notice">
+                Showing first {MAX_PREVIEW_CHARS.toLocaleString()} of {effectiveContent.length.toLocaleString()}
+                characters
+              </div>
+            {/if}
+          {/if}
+        {:else if selected.type === ClipboardItemType.Rtf}
+          <pre class="text-preview">{effectiveContent.slice(0, MAX_PREVIEW_CHARS)}</pre>
+          {#if isContentTruncated(effectiveContent)}
+            <div class="truncation-notice">
+              Showing first {MAX_PREVIEW_CHARS.toLocaleString()} of {effectiveContent.length.toLocaleString()}
+              characters
+            </div>
+          {/if}
+        {:else if clipboardViewState.showRenderedHtml && !isUrl}
+          <!-- svelte-ignore a11y_click_events_have_key_events -->
+          <!-- svelte-ignore a11y_no_static_element_interactions -->
+          <div
+            class="md-content"
+            onclick={(e) => void handleMarkdownCopyClick(e, copyCodeBlock)}
+          >
+            {@html renderMarkdown(effectiveContent)}
+          </div>
+          {#if isContentTruncated(effectiveContent)}
+            <div class="truncation-notice">
+              Showing first {MAX_PREVIEW_CHARS.toLocaleString()} of {effectiveContent.length.toLocaleString()}
+              characters
+            </div>
+          {/if}
         {:else}
-          <pre class="text-preview">{effectiveContent}</pre>
+          <pre class="text-preview">{effectiveContent.slice(0, MAX_PREVIEW_CHARS)}</pre>
+          {#if isContentTruncated(effectiveContent)}
+            <div class="truncation-notice">
+              Showing first {MAX_PREVIEW_CHARS.toLocaleString()} of {effectiveContent.length.toLocaleString()}
+              characters
+            </div>
+          {/if}
         {/if}
       </div>
 
@@ -877,6 +1084,41 @@
       <div class="empty-state">Select a clipboard item to preview</div>
     {/if}
   </div>
+
+  {#if previewContextMenu}
+    <div
+      bind:this={contextMenuEl}
+      class="preview-context-menu"
+      role="menu"
+      tabindex="-1"
+      aria-label="Preview actions"
+      style="top: {previewContextMenu.y}px; left: {previewContextMenu.x}px;"
+      onkeydown={handleContextMenuKeydown}
+      oncontextmenu={(e) => e.preventDefault()}
+    >
+      <button type="button" class="context-menu-item" role="menuitem" onclick={handleContextOpen}>
+        <asyar-icon name="icon:external-link" size="14"></asyar-icon>
+        <span>
+          {previewContextMenu.isImage && platform === 'macos' ? 'Open in Preview' : 'Open'}
+        </span>
+      </button>
+      <button type="button" class="context-menu-item" role="menuitem" onclick={handleContextReveal}>
+        <asyar-icon name="icon:folder" size="14"></asyar-icon>
+        <span>{platform === 'macos' ? 'Reveal in Finder' : 'Reveal File'}</span>
+      </button>
+      {#if previewContextMenu.isImage}
+        <button
+          type="button"
+          class="context-menu-item"
+          role="menuitem"
+          onclick={handleContextCopyText}
+        >
+          <asyar-icon name="icon:camera" size="14"></asyar-icon>
+          <span>Copy Text from Image</span>
+        </button>
+      {/if}
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -1144,5 +1386,268 @@
     opacity: 0.6;
     padding: 16px;
     text-align: center;
+  }
+
+  .truncation-notice {
+    margin-top: 8px;
+    font-size: 11px;
+    color: var(--text-tertiary, rgba(255, 255, 255, 0.52));
+  }
+
+  /* HTML rendered preview — force app theme colors over inline styles */
+  .html-preview {
+    font-family: var(--font-ui, system-ui, sans-serif);
+    font-size: var(--font-size-sm, 13px);
+    line-height: 1.6;
+    overflow-wrap: break-word;
+    color: var(--text-primary, #f5f5f5);
+    background: transparent;
+    position: relative;
+    isolation: isolate;
+    max-width: 100%;
+  }
+
+  :global(.html-preview *) {
+    color: inherit !important;
+    background-color: transparent !important;
+    background: transparent !important;
+    position: static !important;
+    float: none !important;
+    max-width: 100% !important;
+  }
+
+  :global(.html-preview a) {
+    color: var(--accent-primary, #60a5fa) !important;
+  }
+
+  :global(.html-preview mark.search-match),
+  :global(.html-preview .search-match),
+  :global(.md-content mark.search-match),
+  :global(.md-content .search-match) {
+    color: var(--accent-primary, #60a5fa) !important;
+    background-color: color-mix(in srgb, var(--accent-primary, #60a5fa) 18%, transparent) !important;
+  }
+
+  :global(.html-preview img) {
+    max-width: 100%;
+    height: auto;
+  }
+
+  :global(.html-preview pre),
+  :global(.html-preview code) {
+    background-color: var(--bg-secondary, rgba(255, 255, 255, 0.06)) !important;
+    color: var(--text-primary, #f5f5f5) !important;
+    border-radius: 4px;
+    padding: 2px 6px;
+  }
+
+  :global(.html-preview pre) {
+    padding: 10px 12px;
+    overflow-x: auto;
+  }
+
+  /* Markdown preview */
+  .md-content {
+    font-family: var(--font-ui, system-ui, sans-serif);
+    font-size: var(--font-size-sm, 13px);
+    line-height: 1.6;
+    overflow-wrap: break-word;
+    color: var(--text-primary, #f5f5f5);
+  }
+
+  :global(.md-content h1),
+  :global(.md-content h2),
+  :global(.md-content h3),
+  :global(.md-content h4),
+  :global(.md-content h5),
+  :global(.md-content h6) {
+    color: var(--text-primary, #f5f5f5);
+    margin: 1.25em 0 0.5em;
+    line-height: 1.3;
+    font-weight: 600;
+  }
+
+  :global(.md-content h1) {
+    font-size: 1.4em;
+    border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+    padding-bottom: 0.3em;
+  }
+
+  :global(.md-content h2) {
+    font-size: 1.22em;
+  }
+
+  :global(.md-content h3) {
+    font-size: 1.1em;
+  }
+
+  :global(.md-content p) {
+    margin: 0.8em 0;
+  }
+
+  :global(.md-content p:first-child) {
+    margin-top: 0;
+  }
+
+  :global(.md-content p:last-child) {
+    margin-bottom: 0;
+  }
+
+  :global(.md-content a) {
+    color: var(--accent-primary, #60a5fa);
+    text-decoration: none;
+  }
+
+  :global(.md-content a:hover) {
+    text-decoration: underline;
+  }
+
+  :global(.md-content ul),
+  :global(.md-content ol) {
+    margin: 0.8em 0;
+    padding-left: 1.5em;
+  }
+
+  :global(.md-content li) {
+    margin: 0.3em 0;
+  }
+
+  :global(.md-content blockquote) {
+    margin: 0.8em 0;
+    padding: 0.5em 1em;
+    border-left: 3px solid var(--border-color, rgba(255, 255, 255, 0.2));
+    background: var(--bg-secondary, rgba(255, 255, 255, 0.04));
+    border-radius: 4px;
+    color: var(--text-secondary, rgba(255, 255, 255, 0.72));
+  }
+
+  :global(.md-content code) {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.9em;
+    background: var(--bg-hover, rgba(255, 255, 255, 0.08));
+    padding: 2px 5px;
+    border-radius: 4px;
+    color: var(--text-primary, #f5f5f5);
+  }
+
+  :global(.md-content .md-code-block) {
+    background: var(--bg-primary, #111);
+    border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+    border-radius: 6px;
+    margin: 1em 0;
+    overflow: hidden;
+  }
+
+  :global(.md-content .md-code-header) {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 10px;
+    background: var(--bg-secondary, rgba(255, 255, 255, 0.04));
+    border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  }
+
+  :global(.md-content .md-code-lang) {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-tertiary, rgba(255, 255, 255, 0.52));
+  }
+
+  :global(.md-content .md-copy-btn) {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-secondary, rgba(255, 255, 255, 0.75));
+    background: var(--bg-tertiary, rgba(255, 255, 255, 0.08));
+    border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.12));
+    padding: 2px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  :global(.md-content .md-copy-btn:hover) {
+    background: var(--bg-hover, rgba(255, 255, 255, 0.14));
+    color: var(--text-primary, #f5f5f5);
+  }
+
+  :global(.md-content .md-code-block pre) {
+    margin: 0;
+    padding: 12px;
+    overflow-x: auto;
+  }
+
+  :global(.md-content pre code) {
+    background: none;
+    padding: 0;
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+
+  :global(.md-content hr) {
+    border: none;
+    border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+    margin: 1.5em 0;
+  }
+
+  :global(.md-content table) {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 1em 0;
+    font-size: 12.5px;
+  }
+
+  :global(.md-content th),
+  :global(.md-content td) {
+    border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+    padding: 6px 10px;
+    text-align: left;
+  }
+
+  :global(.md-content th) {
+    background: var(--bg-secondary, rgba(255, 255, 255, 0.05));
+    font-weight: 600;
+  }
+
+  :global(.md-content img) {
+    max-width: 100%;
+    height: auto;
+    border-radius: 4px;
+    margin: 0.8em 0;
+  }
+
+  .preview-context-menu {
+    position: fixed;
+    min-width: 180px;
+    padding: 4px;
+    z-index: 1000;
+    background: var(--bg-elevated, #1e1e20);
+    border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.14));
+    border-radius: 8px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(16px);
+  }
+
+  .context-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 10px;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--text-primary, #f5f5f5);
+    font-family: var(--font-ui, system-ui, sans-serif);
+    font-size: 12px;
+    text-align: left;
+    cursor: default;
+  }
+
+  .context-menu-item:hover,
+  .context-menu-item:focus-visible {
+    background: var(--bg-hover, rgba(255, 255, 255, 0.1));
+    outline: none;
   }
 </style>
