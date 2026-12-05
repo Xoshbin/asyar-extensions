@@ -1,0 +1,25 @@
+{
+  "id": "org.asyar.screen-ocr",
+  "name": "Screen OCR",
+  "version": "1.0.0",
+  "description": "Extract and copy text from any region of your screen",
+  "author": "Asyar",
+  "category": "productivity",
+  "icon": "assets/icon.png",
+  "type": "extension",
+  "asyarSdk": "^4.23.0",
+  "background": {
+    "main": "dist/worker.js"
+  },
+  "searchable": true,
+  "permissions": ["screen:capture"],
+  "commands": [
+    {
+      "id": "capture-text",
+      "name": "Capture Text from Screen",
+      "description": "Select a screen area to recognize and copy text",
+      "trigger": "ocr",
+      "mode": "background"
+    }
+  ]
+}
