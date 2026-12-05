@@ -24,7 +24,12 @@
     onSearchChanged,
     onViewActivated,
   } from '../state.svelte';
-  import { getItemDisplay } from '../snippetHighlight';
+  import { getItemDisplay, highlightInElement } from '../snippetHighlight';
+  import {
+    applyDropdownSelectionToQuery,
+    buildClipboardAccessoryState,
+    parseClipboardSearchQuery,
+  } from '../queryFilterParser';
   import manifest from '../../manifest.json';
   import { fetchUrlContent, type FetchResult } from '../urlFetcher';
   import {
@@ -49,12 +54,32 @@
 
   let platform = $state<'macos' | 'windows' | 'linux'>('macos');
   let listEl = $state<HTMLDivElement | null>(null);
+  let detailEl = $state<HTMLDivElement | null>(null);
+
+  const FILTER_LABELS: Record<string, string> = {
+    'features.clipboard.filter_all_types': 'All Types',
+    'features.clipboard.filter_text': 'Text',
+    'features.clipboard.filter_images': 'Images',
+    'features.clipboard.filter_files': 'Files',
+    'features.clipboard.filter_by_app': 'Filter by App',
+    'features.clipboard.filter_all_apps': 'All Apps',
+    'features.clipboard.filter_by_date': 'Filter by Date',
+    'features.clipboard.filter_all_dates': 'Any Time',
+    'features.clipboard.filter_date_today': 'Today',
+    'features.clipboard.filter_date_yesterday': 'Yesterday',
+    'features.clipboard.filter_date_7d': 'Last 7 Days',
+    'features.clipboard.filter_date_30d': 'Last 30 Days',
+  };
+  const tFilter = (key: string) => FILTER_LABELS[key] ?? key;
 
   let fileThumbnails = $state<Record<string, string | null>>({});
   let currentFilesContent = '';
+  const fullItemCache = new Map<string, ClipboardHistoryItem>();
+  const thumbnailCache = new Map<string, Record<string, string | null>>();
 
   let urlPreviewState = $state<{ url: string; result: FetchResult | 'loading' } | null>(null);
-  let urlBlobUrl = $state('');
+  let urlHtml = $state('');
+  let loadedImageDims = $state<{ width: number; height: number } | null>(null);
 
   let searchDebounceTimer: ReturnType<typeof setTimeout> | undefined;
   let fullItemTimer: ReturnType<typeof setTimeout> | undefined;
@@ -63,7 +88,11 @@
   const selected = $derived(clipboardViewState.selectedItem);
   const fullItem = $derived(clipboardViewState.selectedFullItem);
   const effectiveContent = $derived(
-    (fullItem?.id === selected?.id ? fullItem?.content : undefined) ?? selected?.content ?? '',
+    (fullItem?.id === selected?.id ? fullItem?.content : undefined) ??
+      selected?.content ??
+      (selected?.type !== ClipboardItemType.Files && selected?.type !== ClipboardItemType.Image
+        ? (selected?.preview ?? '')
+        : ''),
   );
   const imageSrc = $derived(
     (fullItem?.id === selected?.id ? fullItem?.imageDataUrl : undefined) ??
@@ -72,6 +101,42 @@
   const isUrl = $derived(
     selected?.type === ClipboardItemType.Text && /^https?:\/\/[^\s]+$/.test(effectiveContent.trim()),
   );
+
+  function formatBytes(bytes?: number): string | null {
+    if (bytes == null || !Number.isFinite(bytes)) return null;
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} kB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  function formatTypeLabel(type: string): string {
+    switch (type) {
+      case ClipboardItemType.Image:
+        return 'Image';
+      case ClipboardItemType.Files:
+        return 'Files';
+      case ClipboardItemType.Html:
+        return 'HTML';
+      case ClipboardItemType.Rtf:
+        return 'RTF';
+      default:
+        return 'Text';
+    }
+  }
+
+  function timeGroupLabel(item: ClipboardHistoryItem): string {
+    if (item.favorite) return 'Pinned';
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const startOfYesterday = startOfToday - 86_400_000;
+    const startOfWeek = startOfToday - 6 * 86_400_000;
+    const startOfMonth = startOfToday - 29 * 86_400_000;
+    if (item.createdAt >= startOfToday) return 'Today';
+    if (item.createdAt >= startOfYesterday) return 'Yesterday';
+    if (item.createdAt >= startOfWeek) return 'This Week';
+    if (item.createdAt >= startOfMonth) return 'This Month';
+    return 'Older';
+  }
 
   function formatDate(ts: number): string {
     try {
@@ -425,6 +490,13 @@
     });
   }
 
+  function handlePreviewCopy(event: ClipboardEvent) {
+    const text = window.getSelection()?.toString();
+    if (!text) return;
+    event.preventDefault();
+    event.clipboardData?.setData('text/plain', text);
+  }
+
   function handleListScroll() {
     if (!listEl) return;
     const { scrollTop, scrollHeight, clientHeight } = listEl;
@@ -433,24 +505,44 @@
     }
   }
 
-  // Lazy-fetch full item content when selection changes.
+  // Scroll selected row into view and lazy-fetch full item content (with cache).
   $effect(() => {
     const item = selected;
+    loadedImageDims = null;
     if (!item) {
       clipboardViewState.selectedFullItem = null;
       return;
     }
+
+    queueMicrotask(() => {
+      const row = listEl?.querySelector<HTMLElement>('.list-row.selected');
+      row?.scrollIntoView({ block: 'nearest' });
+    });
+
+    const cached = fullItemCache.get(item.id);
+    if (cached) {
+      clipboardViewState.selectedFullItem = cached;
+      return;
+    }
+
     clearTimeout(fullItemTimer);
     fullItemTimer = setTimeout(() => {
       void fetchFullItemForId(item.id).then((full) => {
+        if (full) {
+          if (fullItemCache.size > 80) {
+            const oldestKey = fullItemCache.keys().next().value;
+            if (oldestKey) fullItemCache.delete(oldestKey);
+          }
+          fullItemCache.set(item.id, full);
+        }
         if (clipboardViewState.selectedItem?.id === item.id) {
           clipboardViewState.selectedFullItem = full;
         }
       });
-    }, 30);
+    }, 16);
   });
 
-  // Load file thumbnails when a `files` entry is selected.
+  // Load file thumbnails when a `files` entry is selected (with cache).
   $effect(() => {
     const item = fullItem;
     if (!item || item.type !== ClipboardItemType.Files || item.redactedKinds?.length) {
@@ -463,6 +555,13 @@
     if (content === currentFilesContent) return;
     clearTimeout(fileThumbTimer);
     currentFilesContent = content;
+
+    const cachedThumbs = thumbnailCache.get(content);
+    if (cachedThumbs) {
+      fileThumbnails = cachedThumbs;
+      return;
+    }
+
     fileThumbnails = {};
     const paths = parseFilePaths(content);
     if (!paths.length || !clipboardViewState.filesService) return;
@@ -471,9 +570,14 @@
       void loadFileThumbnails(paths, FILE_THUMB_DIM, (p, maxDim) =>
         filesSvc.thumbnail(p, { maxDim }),
       ).then((thumbs) => {
+        if (thumbnailCache.size > 40) {
+          const oldestKey = thumbnailCache.keys().next().value;
+          if (oldestKey) thumbnailCache.delete(oldestKey);
+        }
+        thumbnailCache.set(content, thumbs);
         if (currentFilesContent === content) fileThumbnails = thumbs;
       });
-    }, 150);
+    }, 60);
   });
 
   // Fetch URL preview when a URL text item is selected.
@@ -489,18 +593,45 @@
       (res) => {
         if (!cancelled) {
           urlPreviewState = { url, result: res };
-          if (urlBlobUrl) URL.revokeObjectURL(urlBlobUrl);
-          if (res.status === 'ok') {
-            urlBlobUrl = URL.createObjectURL(new Blob([res.html], { type: 'text/html' }));
-          } else {
-            urlBlobUrl = '';
-          }
+          urlHtml = res.status === 'ok' ? res.html : '';
         }
       },
     );
     return () => {
       cancelled = true;
     };
+  });
+
+  // Sync searchBarAccessory dropdown (Type, Filter by App, Filter by Date)
+  // and dynamic buttonTitle with parsed query tokens and known source apps.
+  let lastFilterKey = '';
+  $effect(() => {
+    const parsed = clipboardViewState.parsedQuery;
+    const sourceApps = clipboardViewState.sourceApps;
+    const filterKey = `${parsed.typeFilter}|${parsed.appFilter ?? ''}|${parsed.dateFilter ?? ''}|${sourceApps.length}`;
+    if (filterKey === lastFilterKey) return;
+    lastFilterKey = filterKey;
+    const acc = buildClipboardAccessoryState(parsed, sourceApps, tFilter);
+    void searchBarAccessory.set({
+      options: acc.options,
+      value: parsed.typeFilter,
+      buttonTitle: acc.buttonTitle,
+    });
+  });
+
+  // Highlight search terms inside the detail preview.
+  $effect(() => {
+    const query = clipboardViewState.parsedQuery.textQuery;
+    const _id = selected?.id;
+    const _fullId = fullItem?.id;
+    if (!detailEl) return;
+    const timer = setTimeout(() => {
+      if (!detailEl) return;
+      for (const el of Array.from(detailEl.querySelectorAll<HTMLElement>('.text-preview'))) {
+        highlightInElement(el, query);
+      }
+    }, 30);
+    return () => clearTimeout(timer);
   });
 
   let stopSearchBar: (() => void) | undefined;
@@ -512,9 +643,20 @@
       platform = env.platform as 'macos' | 'windows' | 'linux';
     });
     registerActions();
+    let accessoryReady = false;
     stopSearchBar = searchBarAccessory.onChange((val) => {
-      clipboardViewState.setTypeFilter(val);
+      if (!accessoryReady) {
+        clipboardViewState.setTypeFilter(val);
+        return;
+      }
+      const nextQuery = applyDropdownSelectionToQuery(clipboardViewState.searchQuery, val);
+      const parsedNext = parseClipboardSearchQuery(nextQuery);
+      clipboardViewState.setTypeFilter(parsedNext.typeFilter);
+      clipboardViewState.setSearch(nextQuery);
+      void searchBarAccessory.setQuery(nextQuery);
+      void onSearchChanged(nextQuery);
     });
+    accessoryReady = true;
     stopSearch = onSearch((query) => {
       clipboardViewState.setSearch(query);
       clearTimeout(searchDebounceTimer);
@@ -531,7 +673,6 @@
     clearTimeout(searchDebounceTimer);
     clearTimeout(fullItemTimer);
     clearTimeout(fileThumbTimer);
-    if (urlBlobUrl) URL.revokeObjectURL(urlBlobUrl);
     stopSearchBar?.();
     stopSearch?.();
     stopKey?.();
@@ -550,6 +691,12 @@
       <div class="empty-state">No clipboard items match your filter.</div>
     {:else}
       {#each clipboardViewState.filteredItems as item, idx (item.id)}
+        {@const group = timeGroupLabel(item)}
+        {@const prevGroup =
+          idx > 0 ? timeGroupLabel(clipboardViewState.filteredItems[idx - 1]) : null}
+        {#if group !== prevGroup}
+          <div class="group-header">{group}</div>
+        {/if}
         {@const display = getItemDisplay(item, clipboardViewState.searchQuery)}
         {@const isSelected = item.id === selected?.id}
         {@const isMulti = clipboardViewState.isMultiSelected(item.id)}
@@ -598,30 +745,65 @@
 
   <div class="detail-pane">
     {#if selected}
-      <div class="detail-body">
+      <div class="detail-body" bind:this={detailEl} oncopy={handlePreviewCopy}>
+        {#if selected.redactedKinds?.length}
+          <div class="redacted-banner">
+            Sensitive secret redacted ({selected.redactedKinds.join(', ')})
+          </div>
+        {/if}
         {#if selected.type === ClipboardItemType.Image}
           {#if imageSrc}
-            <img class="preview-image" src={imageSrc} alt="Clipboard" />
+            <div class="image-stage">
+              <img
+                class="preview-image"
+                src={imageSrc}
+                alt="Clipboard"
+                onload={(e) => {
+                  const img = e.currentTarget as HTMLImageElement;
+                  if (img.naturalWidth && img.naturalHeight) {
+                    loadedImageDims = { width: img.naturalWidth, height: img.naturalHeight };
+                  }
+                }}
+              />
+            </div>
           {:else}
             <div class="empty-state">Loading image…</div>
           {/if}
         {:else if selected.type === ClipboardItemType.Files}
           {@const paths = parseFilePaths(effectiveContent)}
-          <div class="files-list">
-            {#each paths as p}
-              <div class="file-row">
-                {#if fileThumbnails[p]}
-                  <img class="file-thumb" src={fileThumbnails[p] ?? ''} alt={fileNameOf(p)} />
-                {/if}
-                <div class="file-meta">
-                  <div class="file-name">{fileNameOf(p)}</div>
-                  <div class="file-path">{p}</div>
+          {@const soloThumb =
+            paths.length === 1 && IMAGE_EXT_RE.test(paths[0]) ? fileThumbnails[paths[0]] : null}
+          {#if soloThumb}
+            <div class="image-stage">
+              <img
+                class="preview-image"
+                src={soloThumb}
+                alt={fileNameOf(paths[0])}
+                onload={(e) => {
+                  const img = e.currentTarget as HTMLImageElement;
+                  if (img.naturalWidth && img.naturalHeight) {
+                    loadedImageDims = { width: img.naturalWidth, height: img.naturalHeight };
+                  }
+                }}
+              />
+            </div>
+          {:else}
+            <div class="files-list">
+              {#each paths as p}
+                <div class="file-row">
+                  {#if fileThumbnails[p]}
+                    <img class="file-thumb" src={fileThumbnails[p] ?? ''} alt={fileNameOf(p)} />
+                  {/if}
+                  <div class="file-meta">
+                    <div class="file-name">{fileNameOf(p)}</div>
+                    <div class="file-path">{p}</div>
+                  </div>
                 </div>
-              </div>
-            {/each}
-          </div>
-        {:else if isUrl && urlPreviewState?.result && urlPreviewState.result !== 'loading' && urlPreviewState.result.status === 'ok' && urlBlobUrl}
-          <iframe class="url-frame" title="URL Preview" src={urlBlobUrl} sandbox=""></iframe>
+              {/each}
+            </div>
+          {/if}
+        {:else if isUrl && urlPreviewState?.result && urlPreviewState.result !== 'loading' && urlPreviewState.result.status === 'ok' && urlHtml}
+          <iframe class="url-frame" title="URL Preview" srcdoc={urlHtml} sandbox=""></iframe>
         {:else if selected.type === ClipboardItemType.Html && clipboardViewState.showRenderedHtml}
           <div class="text-preview">{effectiveContent}</div>
         {:else}
@@ -629,17 +811,67 @@
         {/if}
       </div>
 
-      <div class="detail-meta">
-        <span>{selected.type.toUpperCase()}</span>
-        <span>•</span>
-        <span>{formatDate(selected.createdAt)}</span>
-        {#if selected.sourceApp?.name}
-          <span>•</span>
-          <span>{selected.sourceApp.name}</span>
-        {/if}
-        {#if clipboardViewState.selectedIds.length > 1}
-          <span class="multi-pill">{clipboardViewState.selectedIds.length} selected</span>
-        {/if}
+      {@const dims =
+        selected.metadata?.width && selected.metadata?.height
+          ? { width: selected.metadata.width, height: selected.metadata.height }
+          : loadedImageDims}
+      {@const sizeStr = formatBytes(selected.metadata?.sizeBytes)}
+      {@const isTextLike =
+        selected.type === ClipboardItemType.Text ||
+        selected.type === ClipboardItemType.Html ||
+        selected.type === ClipboardItemType.Rtf}
+      <div class="info-panel">
+        <div class="info-header">
+          <span>Information</span>
+          {#if clipboardViewState.selectedIds.length > 1}
+            <span class="multi-pill">{clipboardViewState.selectedIds.length} selected</span>
+          {/if}
+        </div>
+        <div class="info-rows">
+          {#if selected.sourceApp?.name}
+            <div class="info-row">
+              <span class="info-label">Source</span>
+              <span class="info-value">
+                {#if selected.sourceApp.iconUrl}
+                  <img class="source-icon" src={selected.sourceApp.iconUrl} alt="" />
+                {/if}
+                <span>{selected.sourceApp.name}</span>
+              </span>
+            </div>
+          {/if}
+          <div class="info-row">
+            <span class="info-label">Type</span>
+            <span class="info-value">{formatTypeLabel(selected.type)}</span>
+          </div>
+          {#if dims}
+            <div class="info-row">
+              <span class="info-label">Dimensions</span>
+              <span class="info-value">{dims.width}×{dims.height}</span>
+            </div>
+          {/if}
+          {#if sizeStr}
+            <div class="info-row">
+              <span class="info-label">Size</span>
+              <span class="info-value">{sizeStr}</span>
+            </div>
+          {/if}
+          {#if isTextLike && effectiveContent}
+            <div class="info-row">
+              <span class="info-label">Characters</span>
+              <span class="info-value">{effectiveContent.length}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Words</span>
+              <span class="info-value">
+                {effectiveContent.trim() ? effectiveContent.trim().split(/\s+/).length : 0}
+              </span>
+            </div>
+          {/if}
+          <div class="info-row">
+            <span class="info-label">Copied</span>
+            <span class="info-value">{formatDate(selected.createdAt)}</span>
+          </div>
+        </div>
       </div>
     {:else}
       <div class="empty-state">Select a clipboard item to preview</div>
@@ -666,6 +898,7 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
+    user-select: none;
   }
 
   .list-row {
@@ -752,6 +985,16 @@
     padding: 14px;
   }
 
+  .redacted-banner {
+    margin-bottom: 10px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    color: #fbbf24;
+  }
+
   .text-preview {
     margin: 0;
     white-space: pre-wrap;
@@ -761,11 +1004,26 @@
     line-height: 1.5;
   }
 
+  .image-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    width: 100%;
+  }
+
   .preview-image {
     max-width: 100%;
     max-height: 100%;
     object-fit: contain;
-    border-radius: 6px;
+    border-radius: 8px;
+  }
+
+  .group-header {
+    padding: 8px 10px 4px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-tertiary, rgba(255, 255, 255, 0.45));
   }
 
   .files-list {
@@ -809,14 +1067,63 @@
     background: #fff;
   }
 
-  .detail-meta {
+  .info-panel {
+    padding: 8px 14px 10px;
+    border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex-shrink: 0;
+    min-height: 156px;
+    user-select: none;
+  }
+
+  .info-header {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 8px 14px;
-    font-size: 11px;
-    opacity: 0.65;
-    border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-secondary, rgba(255, 255, 255, 0.72));
+  }
+
+  .info-rows {
+    display: flex;
+    flex-direction: column;
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--bg-secondary, rgba(255, 255, 255, 0.04));
+  }
+
+  .info-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 10px;
+    font-size: 12px;
+    border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
+  }
+
+  .info-row:last-child {
+    border-bottom: none;
+  }
+
+  .info-label {
+    color: var(--text-tertiary, rgba(255, 255, 255, 0.52));
+  }
+
+  .info-value {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-primary, #f5f5f5);
+    font-weight: 500;
+  }
+
+  .source-icon {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    object-fit: contain;
   }
 
   .multi-pill {
