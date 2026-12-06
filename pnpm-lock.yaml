@@ -72,9 +72,6 @@ importers:
 
   extensions/clipboard-history:
     dependencies:
-      marked:
-        specifier: ^18.4.0
-        version: 18.4.0
       svelte:
         specifier: ^5.0.0
         version: 5.60.2
@@ -2450,10 +2447,10 @@ packages:
       }
     engines: { node: '>=10' }
 
-  marked@18.4.0:
+  marked@17.0.6:
     resolution:
       {
-        integrity: sha512-evbvoaiBPFO2lk2kSkIbrwjPMuX/HjKyefPdZbtwccsJWY91xlLF/SzB5hRsAOwStztmKC09i+IGsUcTYMt//A==,
+        integrity: sha512-gB0gkNafnonOw0obSTEGZTT86IuhILt2Wfx0mWH/1Au83kybTayroZ/V6nS25mN7u8ASy+5fMhgB3XPNrOZdmA==,
       }
     engines: { node: '>= 20' }
     hasBin: true
@@ -3925,6 +3922,7 @@ snapshots:
       commander: 12.1.0
       inquirer: 10.2.2
       keytar: 7.9.0
+      marked: 17.0.6
       ora: 8.2.0
       semver: 7.8.6
     optionalDependencies:
@@ -4337,7 +4335,7 @@ snapshots:
     dependencies:
       semver: 7.8.6
 
-  marked@18.4.0: {}
+  marked@17.0.6: {}
 
   mdn-data@2.27.1: {}
 

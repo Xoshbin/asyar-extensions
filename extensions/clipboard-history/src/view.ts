@@ -1,4 +1,5 @@
 import 'asyar-sdk/tokens.css';
+import 'asyar-sdk/preview.css';
 import { mount } from 'svelte';
 import { ExtensionContext, registerIconElement } from 'asyar-sdk/view';
 import manifest from '../manifest.json';

@@ -24,7 +24,16 @@
     onSearchChanged,
     onViewActivated,
   } from '../state.svelte';
-  import { getItemDisplay, highlightInElement } from '../snippetHighlight';
+  import { getItemDisplay } from '../snippetHighlight';
+  import {
+    MAX_PREVIEW_CHARS,
+    handleMarkdownCopyClick,
+    highlightInElement,
+    isContentTruncated,
+    renderMarkdown,
+    sanitizeHtml,
+    wrapReaderHtml,
+  } from 'asyar-sdk/preview';
   import {
     applyDropdownSelectionToQuery,
     buildClipboardAccessoryState,
@@ -32,13 +41,6 @@
   } from '../queryFilterParser';
   import manifest from '../../manifest.json';
   import { fetchUrlContent, type FetchResult } from '../urlFetcher';
-  import {
-    MAX_PREVIEW_CHARS,
-    handleMarkdownCopyClick,
-    isContentTruncated,
-    renderMarkdown,
-    sanitizeHtml,
-  } from '../previewRender';
   import {
     FILE_THUMB_DIM,
     IMAGE_EXT_RE,
@@ -60,6 +62,7 @@
   const environment = context.getService<IEnvironmentService>('environment');
 
   let platform = $state<'macos' | 'windows' | 'linux'>('macos');
+  let themeMode = $state<'dark' | 'light'>('dark');
   let listEl = $state<HTMLDivElement | null>(null);
   let detailEl = $state<HTMLDivElement | null>(null);
   let previewContextMenu = $state<{
@@ -169,7 +172,7 @@
         return 'folder';
       case ClipboardItemType.Html:
       case ClipboardItemType.Rtf:
-        return 'code';
+        return 'file-text';
       default:
         return 'clipboard';
     }
@@ -790,6 +793,7 @@
   onMount(() => {
     void environment.getEnvironment().then((env) => {
       platform = env.platform as 'macos' | 'windows' | 'linux';
+      themeMode = env.theme === 'light' ? 'light' : 'dark';
     });
     registerActions();
     let accessoryReady = false;
@@ -893,112 +897,150 @@
 
   <div class="detail-pane">
     {#if selected}
-      <div class="detail-body" bind:this={detailEl} oncopy={handlePreviewCopy}>
-        {#if selected.redactedKinds?.length}
-          <div class="redacted-banner">
-            Sensitive secret redacted ({selected.redactedKinds.join(', ')})
-          </div>
-        {/if}
-        {#if selected.type === ClipboardItemType.Image}
-          {#if imageSrc}
-            <div class="image-stage">
-              <img
-                class="preview-image"
-                src={imageSrc}
-                alt="Clipboard"
-                oncontextmenu={(e) =>
-                  void openPreviewContextMenu(
-                    e,
-                    selected,
-                    fullItem?.id === selected.id ? fullItem.content : selected.content,
-                    true,
-                  )}
-                onload={(e) => {
-                  const img = e.currentTarget as HTMLImageElement;
-                  if (img.naturalWidth && img.naturalHeight) {
-                    loadedImageDims = { width: img.naturalWidth, height: img.naturalHeight };
-                  }
-                }}
-              />
+      {#if isUrl && clipboardViewState.showRenderedHtml && !selected.redactedKinds?.length && urlPreviewState?.result && urlPreviewState.result !== 'loading' && urlPreviewState.result.status === 'ok' && urlHtml}
+        <iframe
+          class="url-frame"
+          title="URL Preview"
+          srcdoc={wrapReaderHtml(urlHtml, { theme: themeMode, pageUrl: effectiveContent.trim() })}
+          sandbox=""
+        ></iframe>
+      {:else}
+        <div class="detail-body" bind:this={detailEl} oncopy={handlePreviewCopy}>
+          {#if selected.redactedKinds?.length}
+            <div class="redacted-banner">
+              Sensitive secret redacted ({selected.redactedKinds.join(', ')})
             </div>
-          {:else}
-            <div class="empty-state">Loading image…</div>
           {/if}
-        {:else if selected.type === ClipboardItemType.Files}
-          {@const paths = parseFilePaths(effectiveContent)}
-          {@const soloThumb =
-            paths.length === 1 && IMAGE_EXT_RE.test(paths[0]) ? fileThumbnails[paths[0]] : null}
-          {#if soloThumb}
-            <div class="image-stage">
-              <img
-                class="preview-image"
-                src={soloThumb}
-                alt={fileNameOf(paths[0])}
-                oncontextmenu={(e) =>
-                  void openPreviewContextMenu(
-                    e,
-                    selected,
-                    paths[0],
-                    IMAGE_EXT_RE.test(paths[0]),
-                  )}
-                onload={(e) => {
-                  const img = e.currentTarget as HTMLImageElement;
-                  if (img.naturalWidth && img.naturalHeight) {
-                    loadedImageDims = { width: img.naturalWidth, height: img.naturalHeight };
-                  }
-                }}
-              />
-            </div>
-          {:else}
-            <div class="files-list">
-              {#each paths as p}
-                <!-- svelte-ignore a11y_no_static_element_interactions -->
-                <div
-                  class="file-row"
+          {#if selected.type === ClipboardItemType.Image}
+            {#if imageSrc}
+              <div class="image-stage">
+                <img
+                  class="preview-image"
+                  src={imageSrc}
+                  alt="Clipboard"
                   oncontextmenu={(e) =>
-                    void openPreviewContextMenu(e, selected, p, IMAGE_EXT_RE.test(p))}
-                >
-                  {#if fileThumbnails[p]}
-                    <img class="file-thumb" src={fileThumbnails[p] ?? ''} alt={fileNameOf(p)} />
-                  {/if}
-                  <div class="file-meta">
-                    <div class="file-name">{fileNameOf(p)}</div>
-                    <div class="file-path">{p}</div>
+                    void openPreviewContextMenu(
+                      e,
+                      selected,
+                      fullItem?.id === selected.id ? fullItem.content : selected.content,
+                      true,
+                    )}
+                  onload={(e) => {
+                    const img = e.currentTarget as HTMLImageElement;
+                    if (img.naturalWidth && img.naturalHeight) {
+                      loadedImageDims = { width: img.naturalWidth, height: img.naturalHeight };
+                    }
+                  }}
+                />
+              </div>
+            {:else}
+              <div class="empty-state">Loading image…</div>
+            {/if}
+          {:else if selected.type === ClipboardItemType.Files}
+            {@const paths = parseFilePaths(effectiveContent)}
+            {@const soloThumb =
+              paths.length === 1 && IMAGE_EXT_RE.test(paths[0]) ? fileThumbnails[paths[0]] : null}
+            {#if soloThumb}
+              <div class="image-stage">
+                <img
+                  class="preview-image"
+                  src={soloThumb}
+                  alt={fileNameOf(paths[0])}
+                  oncontextmenu={(e) =>
+                    void openPreviewContextMenu(
+                      e,
+                      selected,
+                      paths[0],
+                      IMAGE_EXT_RE.test(paths[0]),
+                    )}
+                  onload={(e) => {
+                    const img = e.currentTarget as HTMLImageElement;
+                    if (img.naturalWidth && img.naturalHeight) {
+                      loadedImageDims = { width: img.naturalWidth, height: img.naturalHeight };
+                    }
+                  }}
+                />
+              </div>
+            {:else}
+              <div class="files-list">
+                {#each paths as p}
+                  <!-- svelte-ignore a11y_no_static_element_interactions -->
+                  <div
+                    class="file-row"
+                    oncontextmenu={(e) =>
+                      void openPreviewContextMenu(e, selected, p, IMAGE_EXT_RE.test(p))}
+                  >
+                    {#if fileThumbnails[p]}
+                      <img class="file-thumb" src={fileThumbnails[p] ?? ''} alt={fileNameOf(p)} />
+                    {/if}
+                    <div class="file-meta">
+                      <div class="file-name">{fileNameOf(p)}</div>
+                      <div class="file-path">{p}</div>
+                    </div>
                   </div>
+                {/each}
+              </div>
+            {/if}
+          {:else if isUrl && clipboardViewState.showRenderedHtml}
+            {#if urlPreviewState?.result === 'loading'}
+              <div class="url-loading">
+                <div class="url-progress-bar"><div class="url-progress-fill"></div></div>
+                <div class="url-skeleton">
+                  <div class="skeleton-line" style="width: 55%;"></div>
+                  <div class="skeleton-line" style="width: 85%;"></div>
+                  <div class="skeleton-block"></div>
                 </div>
-              {/each}
-            </div>
-          {/if}
-        {:else if isUrl && clipboardViewState.showRenderedHtml}
-          {#if urlPreviewState?.result === 'loading'}
-            <div class="url-loading">
-              <div class="url-progress-bar"><div class="url-progress-fill"></div></div>
-              <div class="url-skeleton">
-                <div class="skeleton-line" style="width: 55%;"></div>
-                <div class="skeleton-line" style="width: 85%;"></div>
-                <div class="skeleton-block"></div>
               </div>
-            </div>
-          {:else if urlPreviewState?.result && urlPreviewState.result.status === 'ok' && urlHtml}
-            <iframe class="url-frame" title="URL Preview" srcdoc={urlHtml} sandbox=""></iframe>
-          {:else}
-            <div class="url-preview">
-              <asyar-icon name="icon:link" size="28" class="url-icon"></asyar-icon>
-              <div class="url-domain">
-                {(() => {
-                  try {
-                    return new URL(effectiveContent.trim()).hostname;
-                  } catch {
-                    return effectiveContent.trim();
-                  }
-                })()}
+            {:else}
+              <div class="url-preview">
+                <asyar-icon name="icon:link" size="28" class="url-icon"></asyar-icon>
+                <div class="url-domain">
+                  {(() => {
+                    try {
+                      return new URL(effectiveContent.trim()).hostname;
+                    } catch {
+                      return effectiveContent.trim();
+                    }
+                  })()}
+                </div>
+                <div class="url-full">{effectiveContent.trim()}</div>
               </div>
-              <div class="url-full">{effectiveContent.trim()}</div>
+            {/if}
+          {:else if selected.type === ClipboardItemType.Html}
+            {#if clipboardViewState.showRenderedHtml}
+              <div class="html-preview">{@html sanitizeHtml(effectiveContent)}</div>
+            {:else}
+              <pre class="text-preview">{effectiveContent.slice(0, MAX_PREVIEW_CHARS)}</pre>
+              {#if isContentTruncated(effectiveContent)}
+                <div class="truncation-notice">
+                  Showing first {MAX_PREVIEW_CHARS.toLocaleString()} of {effectiveContent.length.toLocaleString()}
+                  characters
+                </div>
+              {/if}
+            {/if}
+          {:else if selected.type === ClipboardItemType.Rtf}
+            <pre class="text-preview">{effectiveContent.slice(0, MAX_PREVIEW_CHARS)}</pre>
+            {#if isContentTruncated(effectiveContent)}
+              <div class="truncation-notice">
+                Showing first {MAX_PREVIEW_CHARS.toLocaleString()} of {effectiveContent.length.toLocaleString()}
+                characters
+              </div>
+            {/if}
+          {:else if clipboardViewState.showRenderedHtml && !isUrl}
+            <!-- svelte-ignore a11y_click_events_have_key_events -->
+            <!-- svelte-ignore a11y_no_static_element_interactions -->
+            <div
+              class="md-content"
+              onclick={(e) => void handleMarkdownCopyClick(e, copyCodeBlock)}
+            >
+              {@html renderMarkdown(effectiveContent)}
             </div>
-          {/if}
-        {:else if selected.type === ClipboardItemType.Html}
-          {#if clipboardViewState.showRenderedHtml}
-            <div class="html-preview">{@html sanitizeHtml(effectiveContent)}</div>
+            {#if isContentTruncated(effectiveContent)}
+              <div class="truncation-notice">
+                Showing first {MAX_PREVIEW_CHARS.toLocaleString()} of {effectiveContent.length.toLocaleString()}
+                characters
+              </div>
+            {/if}
           {:else}
             <pre class="text-preview">{effectiveContent.slice(0, MAX_PREVIEW_CHARS)}</pre>
             {#if isContentTruncated(effectiveContent)}
@@ -1008,39 +1050,8 @@
               </div>
             {/if}
           {/if}
-        {:else if selected.type === ClipboardItemType.Rtf}
-          <pre class="text-preview">{effectiveContent.slice(0, MAX_PREVIEW_CHARS)}</pre>
-          {#if isContentTruncated(effectiveContent)}
-            <div class="truncation-notice">
-              Showing first {MAX_PREVIEW_CHARS.toLocaleString()} of {effectiveContent.length.toLocaleString()}
-              characters
-            </div>
-          {/if}
-        {:else if clipboardViewState.showRenderedHtml && !isUrl}
-          <!-- svelte-ignore a11y_click_events_have_key_events -->
-          <!-- svelte-ignore a11y_no_static_element_interactions -->
-          <div
-            class="md-content"
-            onclick={(e) => void handleMarkdownCopyClick(e, copyCodeBlock)}
-          >
-            {@html renderMarkdown(effectiveContent)}
-          </div>
-          {#if isContentTruncated(effectiveContent)}
-            <div class="truncation-notice">
-              Showing first {MAX_PREVIEW_CHARS.toLocaleString()} of {effectiveContent.length.toLocaleString()}
-              characters
-            </div>
-          {/if}
-        {:else}
-          <pre class="text-preview">{effectiveContent.slice(0, MAX_PREVIEW_CHARS)}</pre>
-          {#if isContentTruncated(effectiveContent)}
-            <div class="truncation-notice">
-              Showing first {MAX_PREVIEW_CHARS.toLocaleString()} of {effectiveContent.length.toLocaleString()}
-              characters
-            </div>
-          {/if}
-        {/if}
-      </div>
+        </div>
+      {/if}
 
       {@const dims =
         selected.metadata?.width && selected.metadata?.height
@@ -1417,11 +1428,11 @@
   }
 
   .url-frame {
+    flex: 1;
     width: 100%;
     height: 100%;
     border: none;
-    border-radius: var(--radius-sm);
-    background: var(--surface-canvas, #fff);
+    background: transparent;
   }
 
   .info-panel {
@@ -1505,229 +1516,6 @@
     font-size: var(--font-size-xs);
     color: var(--text-tertiary);
     font-style: italic;
-  }
-
-  /* HTML rendered preview — force app theme colors over inline styles */
-  .html-preview {
-    font-family: var(--font-ui, system-ui, sans-serif);
-    font-size: var(--font-size-sm, 13px);
-    line-height: 1.6;
-    overflow-wrap: break-word;
-    color: var(--text-primary, #f5f5f5);
-    background: transparent;
-    position: relative;
-    isolation: isolate;
-    max-width: 100%;
-  }
-
-  :global(.html-preview *) {
-    color: inherit !important;
-    background-color: transparent !important;
-    background: transparent !important;
-    position: static !important;
-    float: none !important;
-    max-width: 100% !important;
-  }
-
-  :global(.html-preview a) {
-    color: var(--accent-primary, #60a5fa) !important;
-  }
-
-  :global(.html-preview mark.search-match),
-  :global(.html-preview .search-match),
-  :global(.md-content mark.search-match),
-  :global(.md-content .search-match) {
-    color: var(--accent-primary, #60a5fa) !important;
-    background-color: color-mix(in srgb, var(--accent-primary, #60a5fa) 18%, transparent) !important;
-  }
-
-  :global(.html-preview img) {
-    max-width: 100%;
-    height: auto;
-  }
-
-  :global(.html-preview pre),
-  :global(.html-preview code) {
-    background-color: var(--bg-secondary, rgba(255, 255, 255, 0.06)) !important;
-    color: var(--text-primary, #f5f5f5) !important;
-    border-radius: 4px;
-    padding: 2px 6px;
-  }
-
-  :global(.html-preview pre) {
-    padding: 10px 12px;
-    overflow-x: auto;
-  }
-
-  /* Markdown preview */
-  .md-content {
-    font-family: var(--font-ui, system-ui, sans-serif);
-    font-size: var(--font-size-sm, 13px);
-    line-height: 1.6;
-    overflow-wrap: break-word;
-    color: var(--text-primary, #f5f5f5);
-  }
-
-  :global(.md-content h1),
-  :global(.md-content h2),
-  :global(.md-content h3),
-  :global(.md-content h4),
-  :global(.md-content h5),
-  :global(.md-content h6) {
-    color: var(--text-primary, #f5f5f5);
-    margin: 1.25em 0 0.5em;
-    line-height: 1.3;
-    font-weight: 600;
-  }
-
-  :global(.md-content h1) {
-    font-size: 1.4em;
-    border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
-    padding-bottom: 0.3em;
-  }
-
-  :global(.md-content h2) {
-    font-size: 1.22em;
-  }
-
-  :global(.md-content h3) {
-    font-size: 1.1em;
-  }
-
-  :global(.md-content p) {
-    margin: 0.8em 0;
-  }
-
-  :global(.md-content p:first-child) {
-    margin-top: 0;
-  }
-
-  :global(.md-content p:last-child) {
-    margin-bottom: 0;
-  }
-
-  :global(.md-content a) {
-    color: var(--accent-primary, #60a5fa);
-    text-decoration: none;
-  }
-
-  :global(.md-content a:hover) {
-    text-decoration: underline;
-  }
-
-  :global(.md-content ul),
-  :global(.md-content ol) {
-    margin: 0.8em 0;
-    padding-left: 1.5em;
-  }
-
-  :global(.md-content li) {
-    margin: 0.3em 0;
-  }
-
-  :global(.md-content blockquote) {
-    margin: 0.8em 0;
-    padding: 0.5em 1em;
-    border-left: 3px solid var(--border-color, rgba(255, 255, 255, 0.2));
-    background: var(--bg-secondary, rgba(255, 255, 255, 0.04));
-    border-radius: 4px;
-    color: var(--text-secondary, rgba(255, 255, 255, 0.72));
-  }
-
-  :global(.md-content code) {
-    font-family: var(--font-mono, ui-monospace, monospace);
-    font-size: 0.9em;
-    background: var(--bg-hover, rgba(255, 255, 255, 0.08));
-    padding: 2px 5px;
-    border-radius: 4px;
-    color: var(--text-primary, #f5f5f5);
-  }
-
-  :global(.md-content .md-code-block) {
-    background: var(--bg-primary, #111);
-    border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
-    border-radius: 6px;
-    margin: 1em 0;
-    overflow: hidden;
-  }
-
-  :global(.md-content .md-code-header) {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 6px 10px;
-    background: var(--bg-secondary, rgba(255, 255, 255, 0.04));
-    border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
-  }
-
-  :global(.md-content .md-code-lang) {
-    font-family: var(--font-mono, ui-monospace, monospace);
-    font-size: 10px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--text-tertiary, rgba(255, 255, 255, 0.52));
-  }
-
-  :global(.md-content .md-copy-btn) {
-    font-size: 11px;
-    font-weight: 500;
-    color: var(--text-secondary, rgba(255, 255, 255, 0.75));
-    background: var(--bg-tertiary, rgba(255, 255, 255, 0.08));
-    border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.12));
-    padding: 2px 8px;
-    border-radius: 4px;
-    cursor: pointer;
-  }
-
-  :global(.md-content .md-copy-btn:hover) {
-    background: var(--bg-hover, rgba(255, 255, 255, 0.14));
-    color: var(--text-primary, #f5f5f5);
-  }
-
-  :global(.md-content .md-code-block pre) {
-    margin: 0;
-    padding: 12px;
-    overflow-x: auto;
-  }
-
-  :global(.md-content pre code) {
-    background: none;
-    padding: 0;
-    font-size: 12.5px;
-    line-height: 1.5;
-  }
-
-  :global(.md-content hr) {
-    border: none;
-    border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
-    margin: 1.5em 0;
-  }
-
-  :global(.md-content table) {
-    border-collapse: collapse;
-    width: 100%;
-    margin: 1em 0;
-    font-size: 12.5px;
-  }
-
-  :global(.md-content th),
-  :global(.md-content td) {
-    border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
-    padding: 6px 10px;
-    text-align: left;
-  }
-
-  :global(.md-content th) {
-    background: var(--bg-secondary, rgba(255, 255, 255, 0.05));
-    font-weight: 600;
-  }
-
-  :global(.md-content img) {
-    max-width: 100%;
-    height: auto;
-    border-radius: 4px;
-    margin: 0.8em 0;
   }
 
   .preview-context-menu {
