@@ -98,6 +98,7 @@
   const MAX_URL_PREVIEW_CACHE = 12;
   const urlPreviewCache = new Map<string, WebPreviewResult>();
   let urlPreviewState = $state<{ url: string; result: WebPreviewResult | 'loading' } | null>(null);
+  let htmlPreviewState = $state<{ id: string; result: WebPreviewResult | 'loading' } | null>(null);
   let loadedImageDims = $state<{ width: number; height: number } | null>(null);
 
   let searchDebounceTimer: ReturnType<typeof setTimeout> | undefined;
@@ -122,14 +123,19 @@
   );
   const isUrlIframeVisible = $derived(
     Boolean(
-      isUrl &&
+      !selected?.redactedKinds?.length &&
         clipboardViewState.showRenderedHtml &&
-        !selected?.redactedKinds?.length &&
-        urlPreviewState?.result &&
-        urlPreviewState.result !== 'loading' &&
-        urlPreviewState.result.status === 'ok' &&
-        urlPreviewState.result.previewUrl &&
-        !urlPreviewState.result.isLikelySpa,
+        ((isUrl &&
+          urlPreviewState?.result &&
+          urlPreviewState.result !== 'loading' &&
+          urlPreviewState.result.status === 'ok' &&
+          urlPreviewState.result.previewUrl &&
+          !urlPreviewState.result.isLikelySpa) ||
+          (selected?.type === ClipboardItemType.Html &&
+            htmlPreviewState?.result &&
+            htmlPreviewState.result !== 'loading' &&
+            htmlPreviewState.result.status === 'ok' &&
+            htmlPreviewState.result.previewUrl)),
     ),
   );
 
@@ -660,6 +666,71 @@
     };
   });
 
+  // Render copied HTML items via host-minted `asyar-preview://` (offline CSP,
+  // preserving inline <style> without weakening EXTENSION_CSP). Wait for
+  // `fullItem.content` rather than caching the truncated `selected.preview`.
+  $effect(() => {
+    const item = selected;
+    const full = fullItem;
+    const html =
+      item?.type === ClipboardItemType.Html &&
+      clipboardViewState.showRenderedHtml &&
+      full?.id === item.id
+        ? (full.content ?? '')
+        : '';
+    if (!item || !html || item.redactedKinds?.length) {
+      htmlPreviewState =
+        item?.type === ClipboardItemType.Html &&
+        clipboardViewState.showRenderedHtml &&
+        !item.redactedKinds?.length &&
+        full?.id !== item.id
+          ? { id: item.id, result: 'loading' }
+          : null;
+      return;
+    }
+
+    const cacheKey = `html:${item.id}`;
+    const cached = urlPreviewCache.get(cacheKey);
+    if (cached) {
+      htmlPreviewState = { id: item.id, result: cached };
+      return;
+    }
+
+    let cancelled = false;
+    htmlPreviewState = { id: item.id, result: 'loading' };
+    void webPreview
+      .createFromHtml(html)
+      .then((res) => {
+        if (cancelled) {
+          if (res.token) void webPreview.revoke(res.token);
+          return;
+        }
+        if (res.status === 'ok' && res.token) {
+          if (urlPreviewCache.size >= MAX_URL_PREVIEW_CACHE) {
+            const oldestKey = urlPreviewCache.keys().next().value;
+            if (oldestKey) {
+              const evicted = urlPreviewCache.get(oldestKey);
+              urlPreviewCache.delete(oldestKey);
+              if (evicted?.token) void webPreview.revoke(evicted.token);
+            }
+          }
+          urlPreviewCache.set(cacheKey, res);
+        }
+        htmlPreviewState = { id: item.id, result: res };
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        htmlPreviewState = {
+          id: item.id,
+          result: { status: 'error', error: err instanceof Error ? err.message : String(err) },
+        };
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  });
+
   // Sync searchBarAccessory dropdown (Type, Filter by App, Filter by Date)
   // and dynamic buttonTitle with parsed query tokens and known source apps.
   let lastFilterKey = '';
@@ -1066,7 +1137,21 @@
           {/if}
         {:else if selected.type === ClipboardItemType.Html}
           {#if clipboardViewState.showRenderedHtml}
-            <div class="html-preview">{@html sanitizeHtml(effectiveContent)}</div>
+            {#if htmlPreviewState?.result && htmlPreviewState.result !== 'loading' && htmlPreviewState.result.status === 'ok' && htmlPreviewState.result.previewUrl}
+              <iframe
+                class="url-iframe"
+                src={htmlPreviewState.result.previewUrl}
+                sandbox=""
+                tabindex="-1"
+                title={selected.customTitle || 'HTML Preview'}
+              ></iframe>
+            {:else if htmlPreviewState?.result === 'loading'}
+              <div class="url-loading">
+                <div class="url-progress-bar"><div class="url-progress-fill"></div></div>
+              </div>
+            {:else}
+              <div class="html-preview">{@html sanitizeHtml(effectiveContent)}</div>
+            {/if}
           {:else}
             <pre class="text-preview">{effectiveContent.slice(0, MAX_PREVIEW_CHARS)}</pre>
             {#if isContentTruncated(effectiveContent)}
