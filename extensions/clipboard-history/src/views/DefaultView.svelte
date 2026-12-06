@@ -901,7 +901,11 @@
         <iframe
           class="url-frame"
           title="URL Preview"
-          srcdoc={wrapReaderHtml(urlHtml, { theme: themeMode, pageUrl: effectiveContent.trim() })}
+          srcdoc={wrapReaderHtml(urlHtml, {
+            theme: themeMode,
+            pageUrl: effectiveContent.trim(),
+            stripExternalImages: true,
+          })}
           sandbox=""
         ></iframe>
       {:else}
