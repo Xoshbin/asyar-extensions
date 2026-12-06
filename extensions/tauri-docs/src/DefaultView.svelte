@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, onDestroy, tick } from 'svelte';
+  import { onMount, onDestroy } from 'svelte';
   import {
     ActionContext,
     searchBarAccessory,
@@ -10,8 +10,9 @@
     type IFeedbackService,
     type ISearchService,
   } from 'asyar-sdk/view';
-  import type { IOpenerService } from 'asyar-sdk/contracts';
-  import { fetchDocContent, resolveDocImages } from './lib/docsClient';
+  import type { IOpenerService, IWebPreviewService, WebPreviewResult } from 'asyar-sdk/contracts';
+  import { wrapReaderHtml } from 'asyar-sdk/preview';
+  import { fetchDocContent } from './lib/docsClient';
   import { rankDocs } from './lib/docSearch';
   import { TAURI_DOCS, type DocEntry } from './data/tauriDocs';
 
@@ -97,14 +98,23 @@
     void filterDocs();
   });
 
-  let docHtml: string | null = $state(null);
+  const webPreview = context.getService<IWebPreviewService>('webPreview');
+  const MAX_DOC_PREVIEW_CACHE = 12;
+  const docPreviewCache = new Map<string, WebPreviewResult>();
+
+  let docPreviewUrl: string | null = $state(null);
   // Cancellation token for doc loads: a slower fetch must not overwrite the
   // panel after the user has moved on. Plain `let` — it is compared, never
   // rendered.
   let currentDocUrl: string | null = null;
   let isLoadingDoc = $state(false);
   let docError = $state(false);
-  let contentEl: HTMLDivElement | undefined = $state();
+
+  function resolveTheme(): 'dark' | 'light' {
+    const attr = document.documentElement.getAttribute('data-theme');
+    if (attr === 'light' || attr === 'dark') return attr;
+    return window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  }
 
   // Note: listContainer has tabindex="0" for accessibility but we do NOT call
   // listContainer.focus() on mount. Keyboard navigation arrives via the
@@ -157,6 +167,10 @@
     window.removeEventListener('message', handleMessage);
     unsubscribePrefs();
     offAccessory();
+    for (const cached of docPreviewCache.values()) {
+      if (cached.token) void webPreview.revoke(cached.token);
+    }
+    docPreviewCache.clear();
   });
 
   // --- Search ---
@@ -255,7 +269,7 @@
     if (selectedDoc) {
       void loadDocContent(selectedDoc.path);
     } else {
-      docHtml = null;
+      docPreviewUrl = null;
     }
   }
 
@@ -273,31 +287,61 @@
       if (doc) {
         void openInBrowser(doc.path);
       }
-    } else if (key === 'PageDown' || (key === 'd' && !searchQuery)) {
-      readerEl?.scrollBy({ top: 200, behavior: 'smooth' });
-    } else if (key === 'PageUp' || (key === 'u' && !searchQuery)) {
-      readerEl?.scrollBy({ top: -200, behavior: 'smooth' });
     }
   }
 
   async function loadDocContent(path: string) {
     const url = `https://v2.tauri.app${path}`;
     currentDocUrl = url;
-    docHtml = null;
+    docPreviewUrl = null;
     docError = false;
+
+    const cached = docPreviewCache.get(url);
+    if (cached?.previewUrl) {
+      docPreviewUrl = cached.previewUrl;
+      isLoadingDoc = false;
+      return;
+    }
+
     isLoadingDoc = true;
     try {
       const html = await fetchDocContent(url, network);
-      if (currentDocUrl === url) {
-        if (html) {
-          docHtml = html;
-          void hydrateDocImages(url);
-        } else {
-          docError = true;
+      if (currentDocUrl !== url) return;
+      if (!html) {
+        docError = true;
+        return;
+      }
+
+      const wrapped = wrapReaderHtml(html, {
+        theme: resolveTheme(),
+        pageUrl: url,
+      });
+      const preview = await webPreview.createFromHtml(wrapped, {
+        baseUrl: url,
+        allowRemoteResources: true,
+      });
+      if (currentDocUrl !== url) {
+        if (preview.token) void webPreview.revoke(preview.token);
+        return;
+      }
+      if (preview.status === 'ok' && preview.previewUrl) {
+        if (preview.token) {
+          if (docPreviewCache.size >= MAX_DOC_PREVIEW_CACHE) {
+            const oldestKey = docPreviewCache.keys().next().value;
+            if (oldestKey) {
+              const evicted = docPreviewCache.get(oldestKey);
+              docPreviewCache.delete(oldestKey);
+              if (evicted?.token) void webPreview.revoke(evicted.token);
+            }
+          }
+          docPreviewCache.set(url, preview);
         }
+        docPreviewUrl = preview.previewUrl;
+      } else {
+        docError = true;
       }
     } catch {
-      docError = true;
+      if (currentDocUrl === url) docError = true;
     } finally {
       if (currentDocUrl === url) {
         isLoadingDoc = false;
@@ -314,22 +358,6 @@
     await feedbackService.showHUD(`📖 Opened ${title} in browser`);
   }
 
-  /**
-   * Doc images cannot load from their remote URLs inside the extension view
-   * (its CSP only permits bundled files and `data:`), so each one is fetched
-   * through the `network` permission once the rendered HTML is in the DOM.
-   */
-  async function hydrateDocImages(docUrl: string) {
-    await tick();
-    if (docUrl !== currentDocUrl || !contentEl) return;
-    await resolveDocImages(contentEl, network, (url) => void openImageExternally(url));
-  }
-
-  async function openImageExternally(url: string) {
-    const opener = context.getService<IOpenerService>('opener');
-    await opener.openUrl(url);
-  }
-
   // Load the doc body whenever the selection changes (click, arrow keys,
   // search or section-filter results). Keyed on the path so unrelated
   // re-renders of the same doc do not refetch.
@@ -342,7 +370,7 @@
       void loadDocContent(path);
     } else {
       currentDocUrl = null;
-      docHtml = null;
+      docPreviewUrl = null;
     }
   });
 
@@ -450,7 +478,13 @@
               </button>
             </div>
           </div>
-          <div class="detail-content prose" bind:this={contentEl}>{@html docHtml}</div>
+          <iframe
+            class="doc-iframe"
+            src={docPreviewUrl}
+            sandbox=""
+            tabindex="-1"
+            title={selectedDoc.title}
+          ></iframe>
         {/if}
       </div>
     </div>
@@ -736,88 +770,11 @@
     opacity: 0.5;
   }
 
-  /* Prose Styles */
-  :global(.prose) {
-    max-width: 100%;
-    overflow-x: hidden;
-  }
-  :global(.prose h1), :global(.prose h2), :global(.prose h3), :global(.prose h4), :global(.prose h5), :global(.prose h6) {
-    color: var(--text-primary);
-    margin-top: 1.5em;
-    margin-bottom: 0.5em;
-    line-height: 1.2;
-    font-weight: 600;
-  }
-  :global(.prose p) {
-    margin-top: 0;
-    margin-bottom: 1em;
-    line-height: 1.6;
-    color: var(--text-secondary);
-  }
-  :global(.prose pre) {
-    background-color: var(--code-bg);
-    color: var(--text-primary);
-    padding: 1em;
-    border-radius: var(--radius-sm);
-    overflow-x: auto;
-    margin-bottom: 1em;
-  }
-  :global(.prose code) {
-    font-family: var(--font-mono);
-    font-size: 0.875em;
-  }
-  :global(.prose ul), :global(.prose ol) {
-    padding-left: 1.5em;
-    margin-bottom: 1em;
-    color: var(--text-secondary);
-  }
-  :global(.prose li) {
-    margin-bottom: 0.25em;
-  }
-  :global(.prose blockquote) {
-    border-left: 4px solid var(--border-color);
-    padding-left: 1em;
-    color: var(--text-tertiary);
-    font-style: italic;
-    margin-left: 0;
-    margin-right: 0;
-  }
-  :global(.prose a) {
-    color: var(--accent-primary);
-    text-decoration: underline;
-  }
-  :global(.prose table) {
+  .doc-iframe {
+    flex: 1;
     width: 100%;
-    border-collapse: collapse;
-    margin-bottom: 1em;
-  }
-  :global(.prose img) {
-    max-width: 100%;
-    height: auto;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border-color);
-    margin-bottom: 1em;
-  }
-  :global(.prose .doc-image-chip) {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    margin: 0 0 1em;
-    padding: var(--space-3) var(--space-5);
-    font-family: var(--font-ui);
-    font-size: var(--font-size-md);
-    color: var(--accent-primary);
-    background: var(--bg-tertiary);
-    border: 1px dashed var(--border-color);
-    border-radius: var(--radius-sm);
-    cursor: pointer;
-  }
-  :global(.prose .doc-image-chip:hover) {
-    border-color: var(--accent-primary);
-  }
-  :global(.prose th), :global(.prose td) {
-    border: 1px solid var(--border-color);
-    padding: 0.5em;
-    text-align: left;
+    min-height: 0;
+    border: none;
+    background: transparent;
   }
 </style>
