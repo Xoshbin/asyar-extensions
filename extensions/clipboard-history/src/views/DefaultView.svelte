@@ -8,6 +8,8 @@
     type IAiService,
     type IEnvironmentService,
     type ISnippetsService,
+    type IWebPreviewService,
+    type WebPreviewResult,
   } from 'asyar-sdk/contracts';
   import {
     onKey,
@@ -39,7 +41,6 @@
     parseClipboardSearchQuery,
   } from '../queryFilterParser';
   import manifest from '../../manifest.json';
-  import { fetchUrlContent, resolveRemoteImages, type FetchResult } from '../urlFetcher';
   import {
     FILE_THUMB_DIM,
     IMAGE_EXT_RE,
@@ -59,11 +60,11 @@
   const snippets = context.getService<ISnippetsService>('snippets');
   const ai = context.getService<IAiService>('ai');
   const environment = context.getService<IEnvironmentService>('environment');
+  const webPreview = context.getService<IWebPreviewService>('webPreview');
 
   let platform = $state<'macos' | 'windows' | 'linux'>('macos');
   let listEl = $state<HTMLDivElement | null>(null);
   let detailEl = $state<HTMLDivElement | null>(null);
-  let urlReaderEl = $state<HTMLDivElement | null>(null);
   let previewContextMenu = $state<{
     x: number;
     y: number;
@@ -94,8 +95,9 @@
   const fullItemCache = new Map<string, ClipboardHistoryItem>();
   const thumbnailCache = new Map<string, Record<string, string | null>>();
 
-  let urlPreviewState = $state<{ url: string; result: FetchResult | 'loading' } | null>(null);
-  let urlHtml = $state('');
+  const MAX_URL_PREVIEW_CACHE = 12;
+  const urlPreviewCache = new Map<string, WebPreviewResult>();
+  let urlPreviewState = $state<{ url: string; result: WebPreviewResult | 'loading' } | null>(null);
   let loadedImageDims = $state<{ width: number; height: number } | null>(null);
 
   let searchDebounceTimer: ReturnType<typeof setTimeout> | undefined;
@@ -117,6 +119,18 @@
   );
   const isUrl = $derived(
     selected?.type === ClipboardItemType.Text && /^https?:\/\/[^\s]+$/.test(effectiveContent.trim()),
+  );
+  const isUrlIframeVisible = $derived(
+    Boolean(
+      isUrl &&
+        clipboardViewState.showRenderedHtml &&
+        !selected?.redactedKinds?.length &&
+        urlPreviewState?.result &&
+        urlPreviewState.result !== 'loading' &&
+        urlPreviewState.result.status === 'ok' &&
+        urlPreviewState.result.previewUrl &&
+        !urlPreviewState.result.isLikelySpa,
+    ),
   );
 
   function formatBytes(bytes?: number): string | null {
@@ -597,46 +611,50 @@
     }, 60);
   });
 
-  // Fetch URL preview when a URL text item is selected.
+  // Fetch URL preview via host-minted `asyar-preview://` when a URL text item is selected.
   $effect(() => {
-    const url = isUrl ? effectiveContent.trim() : '';
-    if (!url || !clipboardViewState.networkService) {
+    const url = isUrl && clipboardViewState.showRenderedHtml ? effectiveContent.trim() : '';
+    if (!url || selected?.redactedKinds?.length) {
       urlPreviewState = null;
       return;
     }
+
+    const cached = urlPreviewCache.get(url);
+    if (cached) {
+      urlPreviewState = { url, result: cached };
+      return;
+    }
+
     let cancelled = false;
     urlPreviewState = { url, result: 'loading' };
-    urlHtml = '';
-    void fetchUrlContent(url, clipboardViewState.networkService, clipboardViewState.logService).then(
-      (res) => {
-        if (!cancelled) {
-          urlPreviewState = { url, result: res };
-          urlHtml = res.status === 'ok' ? res.html : '';
+    void webPreview
+      .createFromUrl(url, { timeout: 15_000 })
+      .then((res) => {
+        if (cancelled) {
+          if (res.token) void webPreview.revoke(res.token);
+          return;
         }
-      },
-    );
-    return () => {
-      cancelled = true;
-    };
-  });
+        if (res.status === 'ok' && res.token) {
+          if (urlPreviewCache.size >= MAX_URL_PREVIEW_CACHE) {
+            const oldestKey = urlPreviewCache.keys().next().value;
+            if (oldestKey) {
+              const evicted = urlPreviewCache.get(oldestKey);
+              urlPreviewCache.delete(oldestKey);
+              if (evicted?.token) void webPreview.revoke(evicted.token);
+            }
+          }
+          urlPreviewCache.set(url, res);
+        }
+        urlPreviewState = { url, result: res };
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        urlPreviewState = {
+          url,
+          result: { status: 'error', error: err instanceof Error ? err.message : String(err) },
+        };
+      });
 
-  // Resolve parked remote images via network.fetch -> data: URLs when reader HTML mounts.
-  $effect(() => {
-    const el = urlReaderEl;
-    const html = urlHtml;
-    const network = clipboardViewState.networkService;
-    if (!el || !html || !network) return;
-    let cancelled = false;
-    void tick().then(() => {
-      if (cancelled) return;
-      void resolveRemoteImages(
-        el,
-        network,
-        (u) => void clipboardViewState.openerService?.openUrl(u),
-        () => cancelled,
-        clipboardViewState.logService,
-      );
-    });
     return () => {
       cancelled = true;
     };
@@ -665,7 +683,6 @@
     const _id = selected?.id;
     const _fullId = fullItem?.id;
     const _rendered = clipboardViewState.showRenderedHtml;
-    const _urlHtml = urlHtml;
     if (!detailEl) return;
     const timer = setTimeout(() => {
       if (!detailEl) return;
@@ -853,6 +870,10 @@
     stopKey?.();
     window.removeEventListener('keydown', handleWindowKeydown);
     unregisterActions();
+    for (const cached of urlPreviewCache.values()) {
+      if (cached.token) void webPreview.revoke(cached.token);
+    }
+    urlPreviewCache.clear();
   });
 </script>
 
@@ -919,7 +940,12 @@
 
   <div class="detail-pane">
     {#if selected}
-      <div class="detail-body" bind:this={detailEl} oncopy={handlePreviewCopy}>
+      <div
+        class="detail-body"
+        class:detail-body--iframe={isUrlIframeVisible}
+        bind:this={detailEl}
+        oncopy={handlePreviewCopy}
+      >
         {#if selected.redactedKinds?.length}
           <div class="redacted-banner">
             Sensitive secret redacted ({selected.redactedKinds.join(', ')})
@@ -1005,13 +1031,24 @@
                 <div class="skeleton-block"></div>
               </div>
             </div>
-          {:else if urlPreviewState?.result && urlPreviewState.result.status === 'ok' && urlHtml}
-            <div class="md-content url-reader" bind:this={urlReaderEl}>
-              {@html urlHtml}
-            </div>
+          {:else if urlPreviewState?.result && urlPreviewState.result.status === 'ok' && urlPreviewState.result.previewUrl && !urlPreviewState.result.isLikelySpa}
+            <iframe
+              class="url-iframe"
+              src={urlPreviewState.result.previewUrl}
+              sandbox=""
+              tabindex="-1"
+              title={urlPreviewState.result.title || effectiveContent.trim()}
+            ></iframe>
           {:else}
+            {@const previewMeta =
+              urlPreviewState?.result && urlPreviewState.result !== 'loading'
+                ? urlPreviewState.result
+                : null}
             <div class="url-preview">
               <asyar-icon name="icon:link" size="28" class="url-icon"></asyar-icon>
+              {#if previewMeta?.title}
+                <div class="url-title">{previewMeta.title}</div>
+              {/if}
               <div class="url-domain">
                 {(() => {
                   try {
@@ -1021,6 +1058,9 @@
                   }
                 })()}
               </div>
+              {#if previewMeta?.description}
+                <div class="url-description">{previewMeta.description}</div>
+              {/if}
               <div class="url-full">{effectiveContent.trim()}</div>
             </div>
           {/if}
@@ -1275,6 +1315,19 @@
     padding: var(--space-6);
   }
 
+  .detail-body--iframe {
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .url-iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+    display: block;
+    background: #fff;
+  }
+
   .redacted-banner {
     margin-bottom: var(--space-3);
     padding: var(--space-2) var(--space-3);
@@ -1444,8 +1497,27 @@
     border-radius: var(--radius-sm);
   }
 
-  .url-reader {
+  .url-title {
+    font-size: var(--font-size-md, 14px);
+    font-weight: 600;
+    color: var(--text-primary);
     max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  .url-description {
+    font-size: var(--font-size-xs);
+    color: var(--text-secondary);
+    max-width: 420px;
+    line-height: 1.45;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 
   .info-panel {
