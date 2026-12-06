@@ -32,7 +32,6 @@
     isContentTruncated,
     renderMarkdown,
     sanitizeHtml,
-    wrapReaderHtml,
   } from 'asyar-sdk/preview';
   import {
     applyDropdownSelectionToQuery,
@@ -40,7 +39,7 @@
     parseClipboardSearchQuery,
   } from '../queryFilterParser';
   import manifest from '../../manifest.json';
-  import { fetchUrlContent, type FetchResult } from '../urlFetcher';
+  import { fetchUrlContent, resolveRemoteImages, type FetchResult } from '../urlFetcher';
   import {
     FILE_THUMB_DIM,
     IMAGE_EXT_RE,
@@ -62,9 +61,9 @@
   const environment = context.getService<IEnvironmentService>('environment');
 
   let platform = $state<'macos' | 'windows' | 'linux'>('macos');
-  let themeMode = $state<'dark' | 'light'>('dark');
   let listEl = $state<HTMLDivElement | null>(null);
   let detailEl = $state<HTMLDivElement | null>(null);
+  let urlReaderEl = $state<HTMLDivElement | null>(null);
   let previewContextMenu = $state<{
     x: number;
     y: number;
@@ -607,6 +606,7 @@
     }
     let cancelled = false;
     urlPreviewState = { url, result: 'loading' };
+    urlHtml = '';
     void fetchUrlContent(url, clipboardViewState.networkService, clipboardViewState.logService).then(
       (res) => {
         if (!cancelled) {
@@ -615,6 +615,28 @@
         }
       },
     );
+    return () => {
+      cancelled = true;
+    };
+  });
+
+  // Resolve parked remote images via network.fetch -> data: URLs when reader HTML mounts.
+  $effect(() => {
+    const el = urlReaderEl;
+    const html = urlHtml;
+    const network = clipboardViewState.networkService;
+    if (!el || !html || !network) return;
+    let cancelled = false;
+    void tick().then(() => {
+      if (cancelled) return;
+      void resolveRemoteImages(
+        el,
+        network,
+        (u) => void clipboardViewState.openerService?.openUrl(u),
+        () => cancelled,
+        clipboardViewState.logService,
+      );
+    });
     return () => {
       cancelled = true;
     };
@@ -643,6 +665,7 @@
     const _id = selected?.id;
     const _fullId = fullItem?.id;
     const _rendered = clipboardViewState.showRenderedHtml;
+    const _urlHtml = urlHtml;
     if (!detailEl) return;
     const timer = setTimeout(() => {
       if (!detailEl) return;
@@ -793,7 +816,6 @@
   onMount(() => {
     void environment.getEnvironment().then((env) => {
       platform = env.platform as 'macos' | 'windows' | 'linux';
-      themeMode = env.theme === 'light' ? 'light' : 'dark';
     });
     registerActions();
     let accessoryReady = false;
@@ -897,154 +919,114 @@
 
   <div class="detail-pane">
     {#if selected}
-      {#if isUrl && clipboardViewState.showRenderedHtml && !selected.redactedKinds?.length && urlPreviewState?.result && urlPreviewState.result !== 'loading' && urlPreviewState.result.status === 'ok' && urlHtml}
-        <iframe
-          class="url-frame"
-          title="URL Preview"
-          srcdoc={wrapReaderHtml(urlHtml, {
-            theme: themeMode,
-            pageUrl: effectiveContent.trim(),
-            stripExternalImages: true,
-          })}
-          sandbox=""
-        ></iframe>
-      {:else}
-        <div class="detail-body" bind:this={detailEl} oncopy={handlePreviewCopy}>
-          {#if selected.redactedKinds?.length}
-            <div class="redacted-banner">
-              Sensitive secret redacted ({selected.redactedKinds.join(', ')})
+      <div class="detail-body" bind:this={detailEl} oncopy={handlePreviewCopy}>
+        {#if selected.redactedKinds?.length}
+          <div class="redacted-banner">
+            Sensitive secret redacted ({selected.redactedKinds.join(', ')})
+          </div>
+        {/if}
+        {#if selected.type === ClipboardItemType.Image}
+          {#if imageSrc}
+            <div class="image-stage">
+              <img
+                class="preview-image"
+                src={imageSrc}
+                alt="Clipboard"
+                oncontextmenu={(e) =>
+                  void openPreviewContextMenu(
+                    e,
+                    selected,
+                    fullItem?.id === selected.id ? fullItem.content : selected.content,
+                    true,
+                  )}
+                onload={(e) => {
+                  const img = e.currentTarget as HTMLImageElement;
+                  if (img.naturalWidth && img.naturalHeight) {
+                    loadedImageDims = { width: img.naturalWidth, height: img.naturalHeight };
+                  }
+                }}
+              />
+            </div>
+          {:else}
+            <div class="empty-state">Loading image…</div>
+          {/if}
+        {:else if selected.type === ClipboardItemType.Files}
+          {@const paths = parseFilePaths(effectiveContent)}
+          {@const soloThumb =
+            paths.length === 1 && IMAGE_EXT_RE.test(paths[0]) ? fileThumbnails[paths[0]] : null}
+          {#if soloThumb}
+            <div class="image-stage">
+              <img
+                class="preview-image"
+                src={soloThumb}
+                alt={fileNameOf(paths[0])}
+                oncontextmenu={(e) =>
+                  void openPreviewContextMenu(
+                    e,
+                    selected,
+                    paths[0],
+                    IMAGE_EXT_RE.test(paths[0]),
+                  )}
+                onload={(e) => {
+                  const img = e.currentTarget as HTMLImageElement;
+                  if (img.naturalWidth && img.naturalHeight) {
+                    loadedImageDims = { width: img.naturalWidth, height: img.naturalHeight };
+                  }
+                }}
+              />
+            </div>
+          {:else}
+            <div class="files-list">
+              {#each paths as p}
+                <!-- svelte-ignore a11y_no_static_element_interactions -->
+                <div
+                  class="file-row"
+                  oncontextmenu={(e) =>
+                    void openPreviewContextMenu(e, selected, p, IMAGE_EXT_RE.test(p))}
+                >
+                  {#if fileThumbnails[p]}
+                    <img class="file-thumb" src={fileThumbnails[p] ?? ''} alt={fileNameOf(p)} />
+                  {/if}
+                  <div class="file-meta">
+                    <div class="file-name">{fileNameOf(p)}</div>
+                    <div class="file-path">{p}</div>
+                  </div>
+                </div>
+              {/each}
             </div>
           {/if}
-          {#if selected.type === ClipboardItemType.Image}
-            {#if imageSrc}
-              <div class="image-stage">
-                <img
-                  class="preview-image"
-                  src={imageSrc}
-                  alt="Clipboard"
-                  oncontextmenu={(e) =>
-                    void openPreviewContextMenu(
-                      e,
-                      selected,
-                      fullItem?.id === selected.id ? fullItem.content : selected.content,
-                      true,
-                    )}
-                  onload={(e) => {
-                    const img = e.currentTarget as HTMLImageElement;
-                    if (img.naturalWidth && img.naturalHeight) {
-                      loadedImageDims = { width: img.naturalWidth, height: img.naturalHeight };
-                    }
-                  }}
-                />
+        {:else if isUrl && clipboardViewState.showRenderedHtml}
+          {#if urlPreviewState?.result === 'loading'}
+            <div class="url-loading">
+              <div class="url-progress-bar"><div class="url-progress-fill"></div></div>
+              <div class="url-skeleton">
+                <div class="skeleton-line" style="width: 55%;"></div>
+                <div class="skeleton-line" style="width: 85%;"></div>
+                <div class="skeleton-block"></div>
               </div>
-            {:else}
-              <div class="empty-state">Loading image…</div>
-            {/if}
-          {:else if selected.type === ClipboardItemType.Files}
-            {@const paths = parseFilePaths(effectiveContent)}
-            {@const soloThumb =
-              paths.length === 1 && IMAGE_EXT_RE.test(paths[0]) ? fileThumbnails[paths[0]] : null}
-            {#if soloThumb}
-              <div class="image-stage">
-                <img
-                  class="preview-image"
-                  src={soloThumb}
-                  alt={fileNameOf(paths[0])}
-                  oncontextmenu={(e) =>
-                    void openPreviewContextMenu(
-                      e,
-                      selected,
-                      paths[0],
-                      IMAGE_EXT_RE.test(paths[0]),
-                    )}
-                  onload={(e) => {
-                    const img = e.currentTarget as HTMLImageElement;
-                    if (img.naturalWidth && img.naturalHeight) {
-                      loadedImageDims = { width: img.naturalWidth, height: img.naturalHeight };
-                    }
-                  }}
-                />
-              </div>
-            {:else}
-              <div class="files-list">
-                {#each paths as p}
-                  <!-- svelte-ignore a11y_no_static_element_interactions -->
-                  <div
-                    class="file-row"
-                    oncontextmenu={(e) =>
-                      void openPreviewContextMenu(e, selected, p, IMAGE_EXT_RE.test(p))}
-                  >
-                    {#if fileThumbnails[p]}
-                      <img class="file-thumb" src={fileThumbnails[p] ?? ''} alt={fileNameOf(p)} />
-                    {/if}
-                    <div class="file-meta">
-                      <div class="file-name">{fileNameOf(p)}</div>
-                      <div class="file-path">{p}</div>
-                    </div>
-                  </div>
-                {/each}
-              </div>
-            {/if}
-          {:else if isUrl && clipboardViewState.showRenderedHtml}
-            {#if urlPreviewState?.result === 'loading'}
-              <div class="url-loading">
-                <div class="url-progress-bar"><div class="url-progress-fill"></div></div>
-                <div class="url-skeleton">
-                  <div class="skeleton-line" style="width: 55%;"></div>
-                  <div class="skeleton-line" style="width: 85%;"></div>
-                  <div class="skeleton-block"></div>
-                </div>
-              </div>
-            {:else}
-              <div class="url-preview">
-                <asyar-icon name="icon:link" size="28" class="url-icon"></asyar-icon>
-                <div class="url-domain">
-                  {(() => {
-                    try {
-                      return new URL(effectiveContent.trim()).hostname;
-                    } catch {
-                      return effectiveContent.trim();
-                    }
-                  })()}
-                </div>
-                <div class="url-full">{effectiveContent.trim()}</div>
-              </div>
-            {/if}
-          {:else if selected.type === ClipboardItemType.Html}
-            {#if clipboardViewState.showRenderedHtml}
-              <div class="html-preview">{@html sanitizeHtml(effectiveContent)}</div>
-            {:else}
-              <pre class="text-preview">{effectiveContent.slice(0, MAX_PREVIEW_CHARS)}</pre>
-              {#if isContentTruncated(effectiveContent)}
-                <div class="truncation-notice">
-                  Showing first {MAX_PREVIEW_CHARS.toLocaleString()} of {effectiveContent.length.toLocaleString()}
-                  characters
-                </div>
-              {/if}
-            {/if}
-          {:else if selected.type === ClipboardItemType.Rtf}
-            <pre class="text-preview">{effectiveContent.slice(0, MAX_PREVIEW_CHARS)}</pre>
-            {#if isContentTruncated(effectiveContent)}
-              <div class="truncation-notice">
-                Showing first {MAX_PREVIEW_CHARS.toLocaleString()} of {effectiveContent.length.toLocaleString()}
-                characters
-              </div>
-            {/if}
-          {:else if clipboardViewState.showRenderedHtml && !isUrl}
-            <!-- svelte-ignore a11y_click_events_have_key_events -->
-            <!-- svelte-ignore a11y_no_static_element_interactions -->
-            <div
-              class="md-content"
-              onclick={(e) => void handleMarkdownCopyClick(e, copyCodeBlock)}
-            >
-              {@html renderMarkdown(effectiveContent)}
             </div>
-            {#if isContentTruncated(effectiveContent)}
-              <div class="truncation-notice">
-                Showing first {MAX_PREVIEW_CHARS.toLocaleString()} of {effectiveContent.length.toLocaleString()}
-                characters
+          {:else if urlPreviewState?.result && urlPreviewState.result.status === 'ok' && urlHtml}
+            <div class="md-content url-reader" bind:this={urlReaderEl}>
+              {@html urlHtml}
+            </div>
+          {:else}
+            <div class="url-preview">
+              <asyar-icon name="icon:link" size="28" class="url-icon"></asyar-icon>
+              <div class="url-domain">
+                {(() => {
+                  try {
+                    return new URL(effectiveContent.trim()).hostname;
+                  } catch {
+                    return effectiveContent.trim();
+                  }
+                })()}
               </div>
-            {/if}
+              <div class="url-full">{effectiveContent.trim()}</div>
+            </div>
+          {/if}
+        {:else if selected.type === ClipboardItemType.Html}
+          {#if clipboardViewState.showRenderedHtml}
+            <div class="html-preview">{@html sanitizeHtml(effectiveContent)}</div>
           {:else}
             <pre class="text-preview">{effectiveContent.slice(0, MAX_PREVIEW_CHARS)}</pre>
             {#if isContentTruncated(effectiveContent)}
@@ -1054,8 +1036,39 @@
               </div>
             {/if}
           {/if}
-        </div>
-      {/if}
+        {:else if selected.type === ClipboardItemType.Rtf}
+          <pre class="text-preview">{effectiveContent.slice(0, MAX_PREVIEW_CHARS)}</pre>
+          {#if isContentTruncated(effectiveContent)}
+            <div class="truncation-notice">
+              Showing first {MAX_PREVIEW_CHARS.toLocaleString()} of {effectiveContent.length.toLocaleString()}
+              characters
+            </div>
+          {/if}
+        {:else if clipboardViewState.showRenderedHtml && !isUrl}
+          <!-- svelte-ignore a11y_click_events_have_key_events -->
+          <!-- svelte-ignore a11y_no_static_element_interactions -->
+          <div
+            class="md-content"
+            onclick={(e) => void handleMarkdownCopyClick(e, copyCodeBlock)}
+          >
+            {@html renderMarkdown(effectiveContent)}
+          </div>
+          {#if isContentTruncated(effectiveContent)}
+            <div class="truncation-notice">
+              Showing first {MAX_PREVIEW_CHARS.toLocaleString()} of {effectiveContent.length.toLocaleString()}
+              characters
+            </div>
+          {/if}
+        {:else}
+          <pre class="text-preview">{effectiveContent.slice(0, MAX_PREVIEW_CHARS)}</pre>
+          {#if isContentTruncated(effectiveContent)}
+            <div class="truncation-notice">
+              Showing first {MAX_PREVIEW_CHARS.toLocaleString()} of {effectiveContent.length.toLocaleString()}
+              characters
+            </div>
+          {/if}
+        {/if}
+      </div>
 
       {@const dims =
         selected.metadata?.width && selected.metadata?.height
@@ -1431,12 +1444,8 @@
     border-radius: var(--radius-sm);
   }
 
-  .url-frame {
-    flex: 1;
-    width: 100%;
-    height: 100%;
-    border: none;
-    background: transparent;
+  .url-reader {
+    max-width: 100%;
   }
 
   .info-panel {

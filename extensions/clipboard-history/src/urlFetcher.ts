@@ -1,4 +1,5 @@
 import type { INetworkService } from 'asyar-sdk/contracts';
+import { sanitizeHtml } from 'asyar-sdk/preview';
 
 const cache = new Map<string, { html: string; timestamp: number }>();
 const rawCache = new Map<string, { html: string; timestamp: number }>();
@@ -145,8 +146,10 @@ function parsePageHtml(rawHtml: string, baseUrl: string): string | null {
 
   if (!main) return null;
 
-  // Clean noise from within selected content
-  main.querySelectorAll('script, style, noscript, iframe').forEach((el) => el.remove());
+  // Clean noise and interactive form controls from within selected content
+  main
+    .querySelectorAll('script, style, noscript, iframe, input, button, select, textarea, form')
+    .forEach((el) => el.remove());
 
   // Fix relative URLs
   let origin: string;
@@ -156,20 +159,130 @@ function parsePageHtml(rawHtml: string, baseUrl: string): string | null {
     origin = '';
   }
 
-  if (origin) {
-    main.querySelectorAll('a[href]').forEach((a) => {
-      const href = a.getAttribute('href');
-      if (href?.startsWith('/')) a.setAttribute('href', `${origin}${href}`);
-      a.setAttribute('target', '_blank');
-      a.setAttribute('rel', 'noopener noreferrer');
-    });
+  main.querySelectorAll('a[href]').forEach((a) => {
+    const href = a.getAttribute('href');
+    if (origin && href?.startsWith('/')) a.setAttribute('href', `${origin}${href}`);
+    a.setAttribute('target', '_blank');
+    a.setAttribute('rel', 'noopener noreferrer');
+  });
 
-    main.querySelectorAll('img[src]').forEach((img) => {
-      const src = img.getAttribute('src');
-      if (src?.startsWith('/')) img.setAttribute('src', `${origin}${src}`);
-    });
+  // Park remote image URLs on `data-remote-image` and remove `src`/`srcset`
+  // so EXTENSION_CSP never logs blocked requests; `resolveRemoteImages` fetches
+  // them via `network.fetch` as `data:` URLs once mounted.
+  main.querySelectorAll('img').forEach((img) => {
+    const rawSrc = img.getAttribute('src');
+    img.removeAttribute('src');
+    img.removeAttribute('srcset');
+    if (!rawSrc) {
+      img.remove();
+      return;
+    }
+    let resolved = rawSrc;
+    try {
+      resolved = new URL(rawSrc, baseUrl).href;
+    } catch {
+      if (origin && rawSrc.startsWith('/')) {
+        resolved = `${origin}${rawSrc}`;
+      }
+    }
+    if (resolved.startsWith('data:')) {
+      img.setAttribute('src', resolved);
+    } else if (/^https?:\/\//i.test(resolved)) {
+      img.setAttribute('data-remote-image', resolved);
+    } else {
+      img.remove();
+    }
+  });
+
+  const content = sanitizeHtml(main.innerHTML.trim());
+  return content.length > MIN_CONTENT_LENGTH ? content : null;
+}
+
+const IMAGE_CONCURRENCY = 4;
+const MAX_REMOTE_IMAGES = 12;
+const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+const imageCache = new Map<string, { dataUrl: string; timestamp: number }>();
+
+function imageMime(headers: Record<string, string> | undefined): string | null {
+  const entry = Object.entries(headers ?? {}).find(([key]) => key.toLowerCase() === 'content-type');
+  const mime = entry?.[1]?.split(';')[0].trim().toLowerCase() ?? '';
+  return mime.startsWith('image/') ? mime : null;
+}
+
+async function fetchImageDataUrl(
+  url: string,
+  network: INetworkService,
+  logger?: any,
+): Promise<string | null> {
+  const cached = imageCache.get(url);
+  if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
+    return cached.dataUrl;
   }
 
-  const content = main.innerHTML.trim();
-  return content.length > MIN_CONTENT_LENGTH ? content : null;
+  try {
+    const response = await network.fetch(url, {
+      method: 'GET',
+      headers: { Accept: 'image/*' },
+      timeout: 15000,
+    });
+    if (!response.ok || response.body.length > MAX_IMAGE_BYTES) {
+      return null;
+    }
+    const mime = imageMime(response.headers);
+    if (!mime) return null;
+
+    const dataUrl = `data:${mime};base64,${response.body}`;
+    if (imageCache.size >= 40) imageCache.clear();
+    imageCache.set(url, { dataUrl, timestamp: Date.now() });
+    return dataUrl;
+  } catch (err: any) {
+    logger?.debug?.(`fetchImageDataUrl failed for ${url}: ${err?.message ?? err}`);
+    return null;
+  }
+}
+
+/**
+ * Fetch parked `img[data-remote-image]` elements through `network.fetch` into `data:` URLs,
+ * replacing any that fail with a compact click-to-open chip (matching `tauri-docs`).
+ */
+export async function resolveRemoteImages(
+  root: HTMLElement,
+  network: INetworkService,
+  openExternally: (url: string) => void,
+  isCancelled: () => boolean,
+  logger?: any,
+): Promise<void> {
+  const queue = Array.from(root.querySelectorAll<HTMLImageElement>('img[data-remote-image]')).slice(
+    0,
+    MAX_REMOTE_IMAGES,
+  );
+  if (queue.length === 0) return;
+
+  const worker = async () => {
+    for (let img = queue.shift(); img; img = queue.shift()) {
+      if (isCancelled()) return;
+      const url = img.dataset.remoteImage;
+      if (!url) continue;
+      const dataUrl = await fetchImageDataUrl(url, network, logger);
+      if (isCancelled()) return;
+      if (dataUrl) {
+        img.src = dataUrl;
+        img.removeAttribute('data-remote-image');
+      } else {
+        const fileName = url.split(/[?#]/)[0].split('/').pop() ?? '';
+        const label = img.getAttribute('alt')?.trim() || fileName || 'Image';
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'remote-image-chip';
+        chip.textContent = `${label} — open in browser`;
+        chip.title = url;
+        chip.addEventListener('click', () => openExternally(url));
+        img.replaceWith(chip);
+      }
+    }
+  };
+
+  await Promise.all(
+    Array.from({ length: Math.min(IMAGE_CONCURRENCY, queue.length) }, () => worker()),
+  );
 }

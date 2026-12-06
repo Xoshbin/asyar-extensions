@@ -111,4 +111,21 @@ describe('fetchUrlContent', () => {
       expect(result.html).toContain('Main content');
     }
   });
+
+  it('parks remote images on data-remote-image and strips form controls', async () => {
+    const content =
+      '<p>Article body paragraph with enough text to pass the minimum length threshold.</p>'.repeat(
+        5,
+      );
+    const html = `<html><body><article><input type="checkbox"><button>Menu</button>${content}<img src="https://cdn.example.com/hero.png"/></article></body></html>`;
+    const network = makeNetwork(html);
+    const result = await fetchUrlContent('https://example.com/reader-clean', network as any);
+    expect(result.status).toBe('ok');
+    if (result.status === 'ok') {
+      expect(result.html).not.toContain('<input');
+      expect(result.html).not.toContain('<button');
+      expect(result.html).toContain('data-remote-image="https://cdn.example.com/hero.png"');
+      expect(result.html).not.toMatch(/\bsrc=/);
+    }
+  });
 });
