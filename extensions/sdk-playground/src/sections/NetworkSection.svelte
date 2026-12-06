@@ -1,11 +1,13 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import type {
     ExtensionContext,
     ExtensionStateProxy,
     INetworkService,
+    IWebPreviewService,
     IWebSocketHandle,
     LanDevice,
+    WebPreviewResult,
   } from 'asyar-sdk/view';
   import { STATE_KEYS, type WorkerWebSocketProbe } from '../stateKeys';
 
@@ -15,6 +17,7 @@
   let { context }: Props = $props();
 
   const network = $derived(context.getService<INetworkService>('network'));
+  const webPreview = $derived(context.getService<IWebPreviewService>('webPreview'));
   const stateProxy = $derived(context.getService<ExtensionStateProxy>('state'));
 
   // HTTP Fetch state
@@ -32,6 +35,21 @@
   let wsHandle = $state<IWebSocketHandle | null>(null);
   let workerProbe = $state<WorkerWebSocketProbe | null>(null);
   let workerProbeLoading = $state(false);
+
+  // Web Preview state
+  let previewUrlInput = $state('https://example.com');
+  let previewHtmlInput = $state(
+    '<style>body{font-family:system-ui;padding:16px;background:#fff;color:#111}h2{margin-top:0;color:#2563eb}</style><h2>Offline HTML Preview</h2><p>Rendered via <code>asyar-preview://</code> with <code>script-src \'none\'</code>.</p><script>window.__xss=1</' +
+      'script>',
+  );
+  let previewLoading = $state(false);
+  let previewResult = $state<WebPreviewResult | null>(null);
+
+  onDestroy(() => {
+    if (previewResult?.token) {
+      void webPreview.revoke(previewResult.token);
+    }
+  });
 
   onMount(() => {
     void loadLanDevices();
@@ -214,6 +232,40 @@
     } finally {
       lanPickerLoading = false;
     }
+  }
+
+  async function runPreviewUrl() {
+    if (previewResult?.token) {
+      void webPreview.revoke(previewResult.token);
+    }
+    previewLoading = true;
+    try {
+      previewResult = await webPreview.createFromUrl(previewUrlInput.trim(), { timeout: 15_000 });
+    } catch (e: any) {
+      previewResult = { status: 'error', error: e?.message ?? String(e) };
+    } finally {
+      previewLoading = false;
+    }
+  }
+
+  async function runPreviewHtml() {
+    if (previewResult?.token) {
+      void webPreview.revoke(previewResult.token);
+    }
+    previewLoading = true;
+    try {
+      previewResult = await webPreview.createFromHtml(previewHtmlInput);
+    } catch (e: any) {
+      previewResult = { status: 'error', error: e?.message ?? String(e) };
+    } finally {
+      previewLoading = false;
+    }
+  }
+
+  async function revokePreview() {
+    if (!previewResult?.token) return;
+    await webPreview.revoke(previewResult.token);
+    previewResult = null;
   }
 
   async function requestCustomHost() {
@@ -480,6 +532,69 @@
       <pre class="output-body">{lanFetchOutput}</pre>
     </div>
   {/if}
+
+  <hr class="section-divider" />
+
+  <header class="section-header">
+    <div>
+      <span class="section-title">Web Preview Service</span>
+      <span class="section-desc">Render URLs &amp; HTML via host-minted <code>asyar-preview://</code> frames</span>
+    </div>
+  </header>
+
+  <div class="field">
+    <span class="field-label">PREVIEW URL</span>
+    <input class="field-input" type="text" bind:value={previewUrlInput} placeholder="https://example.com" />
+  </div>
+
+  <div class="field">
+    <span class="field-label">OFFLINE HTML SNIPPET</span>
+    <input class="field-input" type="text" bind:value={previewHtmlInput} />
+  </div>
+
+  <div class="btn-group">
+    <button class="action-btn" onclick={runPreviewUrl} disabled={previewLoading}>
+      <span class="btn-icon">🖥️</span>
+      <span class="btn-text">
+        <span class="btn-name">Preview URL</span>
+        <span class="btn-hint">webPreview.createFromUrl(url)</span>
+      </span>
+    </button>
+    <button class="action-btn" onclick={runPreviewHtml} disabled={previewLoading}>
+      <span class="btn-icon">📄</span>
+      <span class="btn-text">
+        <span class="btn-name">Preview HTML</span>
+        <span class="btn-hint">webPreview.createFromHtml(html)</span>
+      </span>
+    </button>
+    <button class="action-btn danger" onclick={revokePreview} disabled={!previewResult?.token}>
+      <span class="btn-icon">🗑️</span>
+      <span class="btn-text">
+        <span class="btn-name">Revoke</span>
+        <span class="btn-hint">webPreview.revoke(token)</span>
+      </span>
+    </button>
+  </div>
+
+  {#if previewLoading}
+    <div class="output-area">
+      <div class="output-body muted">Preparing preview…</div>
+    </div>
+  {:else if previewResult}
+    <div class="output-area">
+      <span class="output-label">PREVIEW METADATA</span>
+      <pre class="output-body">{JSON.stringify(previewResult, null, 2)}</pre>
+      {#if previewResult.status === 'ok' && previewResult.previewUrl}
+        <iframe
+          class="web-preview-frame"
+          src={previewResult.previewUrl}
+          sandbox=""
+          tabindex="-1"
+          title={previewResult.title || 'Web Preview'}
+        ></iframe>
+      {/if}
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -499,5 +614,13 @@
   }
   .btn-group .danger:hover {
     background: rgba(239, 68, 68, 0.3);
+  }
+  .web-preview-frame {
+    width: 100%;
+    height: 220px;
+    border: 1px solid var(--border-color, rgba(255, 255, 255, 0.12));
+    border-radius: 6px;
+    background: #fff;
+    margin-top: 0.75rem;
   }
 </style>
