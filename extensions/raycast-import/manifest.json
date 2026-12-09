@@ -1,0 +1,26 @@
+{
+  "id": "org.asyar.raycast-import",
+  "name": "Raycast Import",
+  "version": "1.0.0",
+  "description": "Bring your Raycast snippets, quicklinks, and app hotkeys into Asyar",
+  "author": "Asyar",
+  "category": "productivity",
+  "icon": "assets/icon.png",
+  "type": "extension",
+  "asyarSdk": "^4.23.0",
+  "background": {
+    "main": "dist/worker.js"
+  },
+  "searchable": false,
+  "permissions": ["raycast-import:manage"],
+  "commands": [
+    {
+      "id": "import-raycast",
+      "name": "Import from Raycast",
+      "description": "Import snippets, portals, and shortcuts from a Raycast export file",
+      "trigger": "raycast-import",
+      "mode": "view",
+      "component": "DefaultView"
+    }
+  ]
+}
