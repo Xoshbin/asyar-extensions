@@ -1,0 +1,48 @@
+{
+  "id": "org.asyar.portals",
+  "name": "Portals",
+  "version": "1.0.0",
+  "description": "Save URLs, paths, and deeplinks as named, searchable shortcuts",
+  "author": "Asyar",
+  "category": "productivity",
+  "icon": "assets/icon.png",
+  "type": "extension",
+  "asyarSdk": "^4.23.0",
+  "background": {
+    "main": "dist/worker.js"
+  },
+  "searchable": true,
+  "permissions": [
+    "portals:read",
+    "portals:manage",
+    "clipboard:read",
+    "clipboard:write",
+    "application:read",
+    "browser:tabs.read",
+    "shell:open-url"
+  ],
+  "commands": [
+    {
+      "id": "open-portals",
+      "name": "Portals",
+      "description": "Search and manage your saved portals",
+      "mode": "view",
+      "component": "DefaultView"
+    }
+  ],
+  "walkthrough": [
+    {
+      "id": "first-portal",
+      "title": "Jump straight to the links you live in",
+      "summary": "Save a URL as a named, searchable portal",
+      "icon": "icon:globe",
+      "order": 30,
+      "body": "A portal turns a URL into something you can summon by name — a dashboard, a repo, a ticket board, a playlist. Portals can take a query too, so one portal becomes a search box for any site you use.\n\n## To complete the task\n\n1. Run **Portals** and press `⌘N`.\n2. Add a link you open most days.\n3. Summon it by name from the search bar.",
+      "completion": {
+        "type": "state",
+        "probe": "portals.count",
+        "atLeast": 1
+      }
+    }
+  ]
+}
