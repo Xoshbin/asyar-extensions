@@ -1,0 +1,25 @@
+{
+  "id": "org.asyar.scripts",
+  "name": "Scripts",
+  "version": "1.0.0",
+  "description": "Run and manage scripts from watched directories",
+  "author": "Asyar",
+  "category": "developer-tools",
+  "icon": "assets/icon.png",
+  "type": "extension",
+  "asyarSdk": "^4.23.0",
+  "background": {
+    "main": "dist/worker.js"
+  },
+  "searchable": true,
+  "permissions": ["scripts:read", "scripts:manage", "shell:spawn", "clipboard:write", "fs:read"],
+  "commands": [
+    {
+      "id": "script-library",
+      "name": "Script Library",
+      "description": "Inspect, run, and troubleshoot scripts",
+      "mode": "view",
+      "component": "ScriptLibraryView"
+    }
+  ]
+}
