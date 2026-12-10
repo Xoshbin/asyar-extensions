@@ -42,6 +42,14 @@ describe('usageStatsState', () => {
     expect(mockGetStats).toHaveBeenCalledTimes(1);
   });
 
+  it('does not refresh stats when the user declines the send', async () => {
+    mockSendNow.mockResolvedValueOnce(null);
+    const sent = await usageStatsState.sendNow();
+
+    expect(sent).toBeNull();
+    expect(mockGetStats).not.toHaveBeenCalled();
+  });
+
   it('resets stats to null', async () => {
     await usageStatsState.load();
     expect(usageStatsState.stats).not.toBeNull();

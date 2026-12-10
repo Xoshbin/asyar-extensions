@@ -20,9 +20,10 @@ class UsageStatsState {
     this.stats = await getUsageService().getStats();
   }
 
-  async sendNow(): Promise<number> {
+  /** Resolves `null` when the user declined the host confirmation. */
+  async sendNow(): Promise<number | null> {
     const count = await getUsageService().sendNow();
-    await this.load();
+    if (count !== null) await this.load();
     return count;
   }
 

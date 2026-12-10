@@ -31,6 +31,7 @@
   async function handleSendNow(): Promise<void> {
     try {
       const count = await usageStatsState.sendNow();
+      if (count === null) return;
       void feedback.report({
         kind: 'manual',
         severity: 'success',
