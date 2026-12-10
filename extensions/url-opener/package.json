@@ -1,0 +1,23 @@
+{
+  "name": "org.asyar.url-opener",
+  "version": "1.0.0",
+  "description": "Type or paste a web address into the search bar and open it in your browser.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "publish": "asyar publish",
+    "link": "asyar link",
+    "test": "vitest",
+    "test:run": "vitest run",
+    "package": "npm run build && zip -r extension.zip dist manifest.json",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "asyar-sdk": "^4.23.0",
+    "typescript": "^5.0.0",
+    "vite": "^6.0.0",
+    "vitest": "^2.1.0",
+    "@vitest/coverage-v8": "^2.1.0"
+  }
+}

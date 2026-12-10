@@ -569,6 +569,24 @@ importers:
         specifier: ^2.1.0
         version: 2.1.9(@types/node@26.6.11)(jsdom@29.1.1)
 
+  extensions/url-opener:
+    devDependencies:
+      '@vitest/coverage-v8':
+        specifier: ^2.1.0
+        version: 2.1.9(vitest@2.1.9(@types/node@26.6.11)(jsdom@29.1.1))
+      asyar-sdk:
+        specifier: file:../../../Asyar-Project/asyar-sdk
+        version: file:../Asyar-Project/asyar-sdk(vite@6.4.6(@types/node@26.6.11))
+      typescript:
+        specifier: ^5.0.0
+        version: 5.9.3
+      vite:
+        specifier: ^6.0.0
+        version: 6.4.6(@types/node@26.6.11)
+      vitest:
+        specifier: ^2.1.0
+        version: 2.1.9(@types/node@26.6.11)(jsdom@29.1.1)
+
   extensions/window-layouts:
     dependencies:
       svelte:
