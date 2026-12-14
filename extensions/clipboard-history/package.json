@@ -1,6 +1,6 @@
 {
   "name": "org.asyar.clipboard-history",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Manage, search, preview, and paste your clipboard history.",
   "type": "module",
   "scripts": {
