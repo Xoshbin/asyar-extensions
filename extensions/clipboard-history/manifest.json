@@ -1,7 +1,7 @@
 {
   "id": "org.asyar.clipboard-history",
   "name": "Clipboard History",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Manage and access your clipboard history",
   "author": "Asyar",
   "category": "productivity",
@@ -30,6 +30,32 @@
   "permissionArgs": {
     "files:read": ["~/**"]
   },
+  "preferences": [
+    {
+      "name": "defaultAction",
+      "type": "dropdown",
+      "title": "Default Action",
+      "description": "The action Enter and double-click run. The other action stays on ⌘↵ (Ctrl+↵ on Windows and Linux).",
+      "default": "paste",
+      "data": [
+        {
+          "value": "paste",
+          "title": "Paste to Active App"
+        },
+        {
+          "value": "copy",
+          "title": "Copy to Clipboard"
+        }
+      ]
+    },
+    {
+      "name": "showCopyConfirmation",
+      "type": "checkbox",
+      "title": "Show confirmation after copying",
+      "description": "Show a brief \"Copied to Clipboard\" message after an item is copied. Errors are always shown.",
+      "default": true
+    }
+  ],
   "commands": [
     {
       "id": "show-clipboard",

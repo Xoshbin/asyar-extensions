@@ -39,6 +39,17 @@ function shiftIndex(current: number, length: number, direction: 'up' | 'down'): 
   return (current + 1) % length;
 }
 
+/** The two actions the Default Action preference chooses between. */
+export type ItemAction = 'paste' | 'copy';
+
+/** How one of the two item actions is offered in the action bar and panel. */
+export interface ItemActionBinding {
+  action: ItemAction;
+  shortcut: 'Enter' | 'Mod+Enter';
+  primary: boolean;
+  run: () => Promise<void>;
+}
+
 function toPlainItem(item: ClipboardHistoryItem): ClipboardHistoryItem {
   return JSON.parse(JSON.stringify(item)) as ClipboardHistoryItem;
 }
@@ -140,10 +151,14 @@ export class ClipboardViewStateClass {
   screenService?: IScreenService;
   filesService?: IFilesService;
 
+  // Preference values are read through the context every time they are needed:
+  // the SDK replaces the snapshot when the user changes a setting.
+  #context?: ExtensionContext;
   #listingGeneration = 0;
   #loadingOlder = false;
 
   initializeServices(context: ExtensionContext) {
+    this.#context = context;
     this.clipboardService = context.getService<IClipboardHistoryService>('clipboard');
     this.logService = context.getService<ILogService>('log');
     this.feedbackService = context.getService<IFeedbackService>('feedback');
@@ -485,6 +500,65 @@ export class ClipboardViewStateClass {
     }
   }
 
+  #preference(name: string): unknown {
+    return this.#context?.preferences?.values?.[name];
+  }
+
+  /** The action `Enter` and double-click run. Anything but `copy` means paste. */
+  getDefaultAction(): ItemAction {
+    return this.#preference('defaultAction') === 'copy' ? 'copy' : 'paste';
+  }
+
+  getAlternateAction(): ItemAction {
+    return this.getDefaultAction() === 'copy' ? 'paste' : 'copy';
+  }
+
+  /**
+   * Run the default action. Without `item` it acts on the current selection;
+   * with `item` (a double-clicked row) it acts on that item alone.
+   */
+  async runDefaultAction(item?: ClipboardHistoryItem) {
+    await this.#runItemAction(this.getDefaultAction(), item);
+  }
+
+  /** Run the action that is not the default one (`Mod+Enter`). */
+  async runAlternateAction(item?: ClipboardHistoryItem) {
+    await this.#runItemAction(this.getAlternateAction(), item);
+  }
+
+  /** Paste and Copy as they should be registered, default action first. */
+  getItemActionBindings(): ItemActionBinding[] {
+    return [
+      {
+        action: this.getDefaultAction(),
+        shortcut: 'Enter',
+        primary: true,
+        run: () => this.runDefaultAction(),
+      },
+      {
+        action: this.getAlternateAction(),
+        shortcut: 'Mod+Enter',
+        primary: false,
+        run: () => this.runAlternateAction(),
+      },
+    ];
+  }
+
+  async #runItemAction(action: ItemAction, item?: ClipboardHistoryItem) {
+    if (action === 'paste') {
+      if (!item && this.selectedIds.length > 1) {
+        await this.pasteMergedSelection();
+        return;
+      }
+      const target = item ?? this.selectedItem;
+      if (target) await this.handleItemAction(target, 'paste');
+      return;
+    }
+    // Copy acts on one item; with a multi-selection that is the focused one.
+    const target = item ?? this.selectedItem;
+    if (target) await this.copyItem(target);
+  }
+
   async handleItemAction(item: ClipboardHistoryItem, action: 'paste' | 'select') {
     if (!item?.id || !this.clipboardService) return;
 
@@ -515,7 +589,11 @@ export class ClipboardViewStateClass {
       const payload = item.content ? item : await this.fetchFullItem(item.id);
       if (!payload) return false;
       await this.clipboardService.writeToClipboard(toPlainItem(payload));
-      await this.feedbackService?.showHUD('Copied to Clipboard');
+      // Close the launcher here: the confirmation would close it too, but it is optional.
+      await this.clipboardService.hideWindow();
+      if (this.#preference('showCopyConfirmation') !== false) {
+        await this.feedbackService?.showHUD('Copied to Clipboard');
+      }
       return true;
     } catch (error) {
       this.logService?.error(`Failed to copy clipboard item: ${error}`);
