@@ -57,7 +57,7 @@
     "length": "Comprimento",
     "created": "Criado em",
     "visibility": "Visibilidade",
-    "visibility_private": "Privado (Apenas local)",
+    "visibility_private": "Privado (somente local)",
     "visibility_synced": "Sincronizado"
   },
   "category": "Snippets"

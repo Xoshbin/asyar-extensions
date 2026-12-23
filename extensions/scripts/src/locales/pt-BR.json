@@ -2,7 +2,7 @@
   "title": "Scripts",
   "no_scripts": "Nenhum script encontrado",
   "no_scripts_description": "Arquivos executáveis dos diretórios monitorados aparecerão aqui.",
-  "select_script": "Selecione um script ou item",
+  "select_script": "Selecione um script ou problema",
   "act": {
     "run": "Executar script",
     "run_desc": "Executar o script selecionado",
