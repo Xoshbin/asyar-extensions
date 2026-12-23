@@ -50,7 +50,7 @@
   let urlTextareaEl: HTMLTextAreaElement | undefined = $state();
   let linkBackdropEl: HTMLDivElement | undefined = $state();
   let appOptions = $state<Array<{ value: string; label: string }>>([
-    { value: '', label: 'Default' },
+    { value: '', label: t('ui.default_app') },
   ]);
 
   const QUICK_ICONS = [
@@ -131,7 +131,7 @@
     try {
       const apps = await applications.listApplications();
       const sorted = [...apps].sort((a, b) => a.name.localeCompare(b.name));
-      const opts: Array<{ value: string; label: string }> = [{ value: '', label: 'Default' }];
+      const opts: Array<{ value: string; label: string }> = [{ value: '', label: t('ui.default_app') }];
       for (const app of sorted) {
         opts.push({ value: app.path, label: app.name });
       }
@@ -201,7 +201,7 @@
 
   $effect(() => {
     const disabled = submitDisabled;
-    const label = isEdit ? 'Update Portal' : 'Save Portal';
+    const label = isEdit ? t('ui.update_portal') : t('ui.save_portal');
 
     untrack(() => {
       unregisterFormActions();
@@ -394,7 +394,7 @@
 <div class="form-shell">
   <div class="form-scroll">
     <div class="form-top-bar">
-      <h2 class="form-title">{isEdit ? 'Update Portal' : 'Create Portal'}</h2>
+      <h2 class="form-title">{isEdit ? t('ui.update_portal') : t('ui.create_portal')}</h2>
       <button
         type="button"
         class="guide-link"
@@ -409,7 +409,7 @@
     {/if}
 
     <div class="link-field-wrap">
-      <label class="field-label" for="portal-url">Link</label>
+      <label class="field-label" for="portal-url">{t('ui.link')}</label>
       <div class="link-box">
         <div bind:this={linkBackdropEl} class="link-highlight-backdrop" aria-hidden="true">
           {#each highlightedSegments as seg}
@@ -468,7 +468,7 @@
     </div>
 
     <div class="field-group">
-      <label class="field-label" for="portal-name">Name &amp; Icon</label>
+      <label class="field-label" for="portal-name">{t('ui.name_and_icon')}</label>
       <div class="name-icon-row">
         <input
           id="portal-name"
@@ -481,7 +481,7 @@
           <button
             type="button"
             class="icon-picker-btn"
-            title="Choose Icon"
+            title={t('ui.choose_icon')}
             onclick={() => (iconMenuOpen = !iconMenuOpen)}
           >
             {#if icon.startsWith('icon:')}
@@ -554,7 +554,7 @@
     </div>
 
     <div class="field-group">
-      <label class="field-label" for="portal-open-with">Open With</label>
+      <label class="field-label" for="portal-open-with">{t('ui.open_with')}</label>
       <select id="portal-open-with" class="field-select" bind:value={openWith}>
         {#each appOptions as opt (opt.value)}
           <option value={opt.value}>{opt.label}</option>
@@ -563,7 +563,7 @@
     </div>
 
     <div class="field-group">
-      <label class="field-label" for="portal-tags">Tags</label>
+      <label class="field-label" for="portal-tags">{t('ui.tags')}</label>
       <input
         id="portal-tags"
         class="field-input"

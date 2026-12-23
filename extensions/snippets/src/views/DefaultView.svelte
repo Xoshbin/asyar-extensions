@@ -433,7 +433,7 @@
               {#if snippet.isPrivate || snippet.pinned}
                 <span class="row-trailing">
                   {#if snippet.isPrivate}
-                    <span class="badge badge-warning">Private</span>
+                    <span class="badge badge-warning">{t('private_badge')}</span>
                   {/if}
                   {#if snippet.pinned}
                     <span class="pin-badge" title="Pinned" aria-label="Pinned" data-testid="snippet-pin-icon">
@@ -458,7 +458,7 @@
             <div class="detail-header">
               <h2 class="snippet-name">{selectedSnippet.name}</h2>
               {#if selectedSnippet.isPrivate}
-                <span class="badge badge-warning">Private</span>
+                <span class="badge badge-warning">{t('private_badge')}</span>
               {/if}
             </div>
             {#if !selectedSnippet.redactedKinds?.length}
