@@ -1,0 +1,88 @@
+{
+  "id": "com.chowie.asyar-brew",
+  "name": "brew",
+  "version": "0.1.0",
+  "author": "chowie",
+  "description": "Search, install, upgrade, and manage Homebrew formulae and casks.",
+  "category": "developer-tools",
+  "platforms": ["macos"],
+  "asyarSdk": "^4.0.0",
+  "icon": "🍺",
+  "type": "extension",
+  "searchable": true,
+  "background": {
+    "main": "dist/worker.js"
+  },
+  "permissions": ["shell:spawn", "shell:open-url", "clipboard:write"],
+  "preferences": [
+    {
+      "name": "brewPath",
+      "type": "textfield",
+      "title": "Homebrew Binary Path",
+      "description": "Optional path to the brew executable. Leave empty to auto-detect (/opt/homebrew/bin/brew or /usr/local/bin/brew).",
+      "placeholder": "/opt/homebrew/bin/brew"
+    }
+  ],
+  "commands": [
+    {
+      "id": "search",
+      "name": "Brew Search",
+      "trigger": "brew",
+      "description": "Search Homebrew formulae and casks and install packages",
+      "mode": "view",
+      "component": "SearchView",
+      "icon": "🔍",
+      "searchBarAccessory": {
+        "type": "dropdown",
+        "default": "all",
+        "options": [
+          { "value": "all", "title": "All" },
+          { "value": "formula", "title": "Formulae" },
+          { "value": "cask", "title": "Casks" }
+        ]
+      }
+    },
+    {
+      "id": "installed",
+      "name": "Brew Installed",
+      "description": "List installed Homebrew formulae and casks, pin or uninstall",
+      "mode": "view",
+      "component": "InstalledView",
+      "icon": "📦",
+      "searchBarAccessory": {
+        "type": "dropdown",
+        "default": "all",
+        "options": [
+          { "value": "all", "title": "All" },
+          { "value": "formula", "title": "Formulae" },
+          { "value": "cask", "title": "Casks" },
+          { "value": "pinned", "title": "Pinned" }
+        ]
+      }
+    },
+    {
+      "id": "outdated",
+      "name": "Brew Upgrades",
+      "description": "Review outdated Homebrew packages and upgrade selected or all",
+      "mode": "view",
+      "component": "OutdatedView",
+      "icon": "⬆️",
+      "searchBarAccessory": {
+        "type": "dropdown",
+        "default": "all",
+        "options": [
+          { "value": "all", "title": "All" },
+          { "value": "formula", "title": "Formulae" },
+          { "value": "cask", "title": "Casks" }
+        ]
+      }
+    },
+    {
+      "id": "upgrade-all",
+      "name": "Brew Upgrade All",
+      "description": "Upgrade all outdated unpinned Homebrew packages",
+      "mode": "background",
+      "icon": "🚀"
+    }
+  ]
+}
