@@ -4,6 +4,7 @@ export type PackageKind = 'formula' | 'cask';
 
 export interface BrewPackage {
   name: string;
+  displayName: string;
   fullName: string;
   kind: PackageKind;
   desc: string;
@@ -12,6 +13,8 @@ export interface BrewPackage {
   version: string;
   head?: string;
   bottled?: boolean;
+  autoUpdates?: boolean;
+  macosRequirement?: string;
   installed: boolean;
   installedVersion?: string;
   pinned: boolean;
@@ -27,6 +30,11 @@ export interface OutdatedPackage {
   installedVersions: string[];
   currentVersion: string;
   pinned: boolean;
+}
+
+export interface BrewCatalog {
+  formulae: string[];
+  casks: string[];
 }
 
 export interface ExecResult {
@@ -143,8 +151,15 @@ interface RawCask {
   desc?: string;
   homepage?: string;
   version?: string;
+  auto_updates?: boolean;
   installed?: string | null;
+  pinned?: boolean;
   outdated?: boolean;
+  depends_on?: {
+    macos?: Record<string, string[]>;
+    formula?: string[];
+    cask?: string[];
+  };
   caveats?: string | null;
 }
 
@@ -153,10 +168,22 @@ interface RawInfoResponse {
   casks?: RawCask[];
 }
 
+function formatMacosRequirement(macos?: Record<string, string[]>): string | undefined {
+  if (!macos) return undefined;
+  const parts: string[] = [];
+  for (const [op, versions] of Object.entries(macos)) {
+    if (Array.isArray(versions) && versions.length > 0) {
+      parts.push(`${op} ${versions.join(', ')}`);
+    }
+  }
+  return parts.length > 0 ? parts.join(', ') : undefined;
+}
+
 function normalizeFormula(f: RawFormula): BrewPackage {
   const installedVersion = f.installed?.[0]?.version;
   return {
     name: f.name,
+    displayName: f.name,
     fullName: f.full_name ?? f.name,
     kind: 'formula',
     desc: f.desc ?? '',
@@ -176,19 +203,24 @@ function normalizeFormula(f: RawFormula): BrewPackage {
 }
 
 function normalizeCask(c: RawCask): BrewPackage {
+  const title = c.name?.[0]?.trim() || c.token;
   const displayName = c.name?.[0] ? `${c.token} (${c.name[0]})` : c.token;
+  const deps = [...(c.depends_on?.formula ?? []), ...(c.depends_on?.cask ?? [])];
   return {
     name: c.token,
+    displayName: title,
     fullName: displayName,
     kind: 'cask',
     desc: c.desc ?? '',
     homepage: c.homepage ?? '',
     version: c.version ?? 'latest',
+    autoUpdates: Boolean(c.auto_updates),
+    macosRequirement: formatMacosRequirement(c.depends_on?.macos),
     installed: Boolean(c.installed),
     installedVersion: c.installed ?? undefined,
-    pinned: false,
+    pinned: Boolean(c.pinned),
     outdated: Boolean(c.outdated),
-    dependencies: [],
+    dependencies: deps,
     caveats: c.caveats ?? undefined,
     tap: c.tap,
   };
@@ -202,45 +234,13 @@ export function parseInfoJson(stdout: string): BrewPackage[] {
 }
 
 /**
- * Search Homebrew formulae and/or casks and enrich top matches with `brew info --json=v2`.
+ * Parse package names from `brew search --formulae` or `brew search --casks` output.
  */
-export async function searchPackages(
-  shell: IShellService,
-  brewBin: string,
-  query: string,
-  kind: 'all' | PackageKind = 'all',
-): Promise<BrewPackage[]> {
-  const trimmed = query.trim();
-  if (!trimmed) {
-    return [];
-  }
-
-  const args = ['search'];
-  if (kind === 'formula') args.push('--formulae');
-  if (kind === 'cask') args.push('--casks');
-  args.push(trimmed);
-
-  const res = await execBrew(shell, brewBin, args, { background: true });
-  if (res.exitCode !== 0 && !res.stdout.trim()) {
-    return [];
-  }
-
-  const formulaNames: string[] = [];
-  const caskNames: string[] = [];
-  let currentSection: PackageKind = kind === 'cask' ? 'cask' : 'formula';
-
-  for (const rawLine of res.stdout.split(/\r?\n/)) {
+export function parseSearchOutput(stdout: string): string[] {
+  const names: string[] = [];
+  for (const rawLine of stdout.split(/\r?\n/)) {
     const line = rawLine.trim();
-    if (!line) continue;
-    if (line.startsWith('==> Formulae')) {
-      currentSection = 'formula';
-      continue;
-    }
-    if (line.startsWith('==> Casks')) {
-      currentSection = 'cask';
-      continue;
-    }
-    if (line.startsWith('==>')) continue;
+    if (!line || line.startsWith('==>')) continue;
 
     // Strip status annotations like "✔" or "(deprecated)" and keep valid package names
     const cleaned = line
@@ -249,81 +249,141 @@ export async function searchPackages(
       .trim();
     for (const token of cleaned.split(/\s+/)) {
       if (!token || !/^[a-zA-Z0-9@._+/-]+$/.test(token)) continue;
-      if (currentSection === 'cask') {
-        caskNames.push(token);
-      } else {
-        formulaNames.push(token);
-      }
+      names.push(token);
     }
   }
+  return names;
+}
+
+function createFallbackPackage(name: string, kind: PackageKind): BrewPackage {
+  return {
+    name,
+    displayName: name,
+    fullName: name,
+    kind,
+    desc: '',
+    homepage: '',
+    version: '',
+    installed: false,
+    pinned: false,
+    outdated: false,
+    dependencies: [],
+  };
+}
+
+async function enrichPackagesByKind(
+  shell: IShellService,
+  brewBin: string,
+  names: string[],
+  kind: PackageKind,
+): Promise<BrewPackage[]> {
+  if (names.length === 0) return [];
+  const flag = kind === 'cask' ? '--casks' : '--formulae';
+  const infoRes = await execBrew(shell, brewBin, ['info', '--json=v2', flag, ...names], {
+    background: true,
+  });
+  if (infoRes.exitCode === 0 && infoRes.stdout.trim()) {
+    try {
+      return parseInfoJson(infoRes.stdout);
+    } catch {
+      // Fallback below
+    }
+  }
+  return names.map((name) => createFallbackPackage(name, kind));
+}
+
+function isDirectNameMatch(name: string, query: string): boolean {
+  const lowerName = name.toLowerCase();
+  const lowerQuery = query.toLowerCase();
+  if (lowerName.includes(lowerQuery)) return true;
+  const hyphenated = lowerQuery.replace(/\s+/g, '-');
+  if (lowerName.includes(hyphenated)) return true;
+  const tokens = lowerQuery.split(/\s+/).filter(Boolean);
+  return tokens.length > 1 && tokens.every((t) => lowerName.includes(t));
+}
+
+function nameMatchRank(name: string, query: string): number {
+  const lowerName = name.toLowerCase();
+  const lowerQuery = query.toLowerCase();
+  const hyphenated = lowerQuery.replace(/\s+/g, '-');
+  if (lowerName === lowerQuery || lowerName === hyphenated) return 0;
+  if (lowerName.startsWith(lowerQuery) || lowerName.startsWith(hyphenated)) return 1;
+  if (isDirectNameMatch(name, query)) return 2;
+  return 3;
+}
+
+/**
+ * Load all available formula and cask names via `brew formulae` and `brew casks`.
+ * Unlike `brew search`, these commands always exit 0 and complete in ~30ms.
+ */
+export async function loadBrewCatalog(shell: IShellService, brewBin: string): Promise<BrewCatalog> {
+  const [formulaRes, caskRes] = await Promise.all([
+    execBrew(shell, brewBin, ['formulae'], { background: true }),
+    execBrew(shell, brewBin, ['casks'], { background: true }),
+  ]);
+
+  return {
+    formulae: formulaRes.exitCode === 0 ? parseSearchOutput(formulaRes.stdout) : [],
+    casks: caskRes.exitCode === 0 ? parseSearchOutput(caskRes.stdout) : [],
+  };
+}
+
+/**
+ * Filter formula and cask catalog names by direct substring/token match and
+ * rank exact and prefix matches ahead of other substring matches.
+ */
+export function matchCatalogNames(
+  formulaNames: string[],
+  caskNames: string[],
+  query: string,
+): { formulaNames: string[]; caskNames: string[] } {
+  const sortFn = (a: string, b: string) => nameMatchRank(a, query) - nameMatchRank(b, query);
+
+  return {
+    formulaNames: formulaNames.filter((n) => isDirectNameMatch(n, query)).sort(sortFn),
+    caskNames: caskNames.filter((n) => isDirectNameMatch(n, query)).sort(sortFn),
+  };
+}
+
+/**
+ * Search Homebrew formulae and/or casks against the local Homebrew catalog
+ * (`brew formulae` / `brew casks`) and enrich top matches with `brew info --json=v2`.
+ *
+ * Avoids `brew search`, which exits with code 1 when a kind has no matches
+ * (triggering failed-run notifications in Asyar) and omits section headers
+ * when stdout is not a TTY.
+ */
+export async function searchPackages(
+  shell: IShellService,
+  brewBin: string,
+  query: string,
+  kind: 'all' | PackageKind = 'all',
+  catalog?: BrewCatalog,
+): Promise<BrewPackage[]> {
+  const trimmed = query.trim();
+  if (!trimmed) {
+    return [];
+  }
+
+  const index = catalog ?? (await loadBrewCatalog(shell, brewBin));
+  const candidateFormulae = kind === 'all' || kind === 'formula' ? index.formulae : [];
+  const candidateCasks = kind === 'all' || kind === 'cask' ? index.casks : [];
+
+  const { formulaNames, caskNames } = matchCatalogNames(candidateFormulae, candidateCasks, trimmed);
 
   const MAX_ENRICH = 25;
   const topFormulae = formulaNames.slice(0, MAX_ENRICH);
-  const remainingSlots = Math.max(0, MAX_ENRICH - topFormulae.length);
-  const topCasks = caskNames.slice(0, remainingSlots || (kind === 'cask' ? MAX_ENRICH : 0));
+  const topCasks = caskNames.slice(0, MAX_ENRICH);
 
-  const enriched: BrewPackage[] = [];
+  const [enrichedFormulae, enrichedCasks] = await Promise.all([
+    enrichPackagesByKind(shell, brewBin, topFormulae, 'formula'),
+    enrichPackagesByKind(shell, brewBin, topCasks, 'cask'),
+  ]);
 
-  if (topFormulae.length > 0) {
-    const infoRes = await execBrew(
-      shell,
-      brewBin,
-      ['info', '--json=v2', '--formulae', ...topFormulae],
-      { background: true },
-    );
-    if (infoRes.exitCode === 0 && infoRes.stdout.trim()) {
-      try {
-        enriched.push(...parseInfoJson(infoRes.stdout));
-      } catch {
-        // Fallback below
-      }
-    }
-  }
+  const sortPackages = (a: BrewPackage, b: BrewPackage) =>
+    nameMatchRank(a.name, trimmed) - nameMatchRank(b.name, trimmed);
 
-  if (topCasks.length > 0) {
-    const infoRes = await execBrew(shell, brewBin, ['info', '--json=v2', '--casks', ...topCasks], {
-      background: true,
-    });
-    if (infoRes.exitCode === 0 && infoRes.stdout.trim()) {
-      try {
-        enriched.push(...parseInfoJson(infoRes.stdout));
-      } catch {
-        // Fallback below
-      }
-    }
-  }
-
-  if (enriched.length > 0) {
-    return enriched;
-  }
-
-  // Fallback to basic names if `brew info` failed
-  return [
-    ...topFormulae.map((name) => ({
-      name,
-      fullName: name,
-      kind: 'formula' as const,
-      desc: '',
-      homepage: '',
-      version: '',
-      installed: false,
-      pinned: false,
-      outdated: false,
-      dependencies: [],
-    })),
-    ...topCasks.map((name) => ({
-      name,
-      fullName: name,
-      kind: 'cask' as const,
-      desc: '',
-      homepage: '',
-      version: '',
-      installed: false,
-      pinned: false,
-      outdated: false,
-      dependencies: [],
-    })),
-  ];
+  return [...enrichedFormulae.sort(sortPackages), ...enrichedCasks.sort(sortPackages)];
 }
 
 /**

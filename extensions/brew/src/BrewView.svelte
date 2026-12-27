@@ -17,15 +17,18 @@
     getInstalledPackages,
     getOutdatedPackages,
     installPackage,
+    loadBrewCatalog,
     pinPackage,
     resolveBrewBinary,
     searchPackages,
     uninstallPackage,
     upgradePackages,
+    type BrewCatalog,
     type BrewPackage,
     type OutdatedPackage,
     type PackageKind,
   } from './brew';
+  import { MemoryLocalCache } from './cache';
   import type { BrewTab } from './view';
 
   interface Props {
@@ -45,8 +48,22 @@
 
   let brewBin = $state<string | null>(null);
   let brewError = $state<string | null>(null);
+  let brewCatalog: BrewCatalog | null = null;
+  let catalogPromise: Promise<BrewCatalog> | null = null;
 
-  let loading = $state(false);
+  const installedCache = new MemoryLocalCache<BrewPackage[]>('asyar-brew:installed:v1');
+  const outdatedCache = new MemoryLocalCache<OutdatedPackage[]>('asyar-brew:outdated:v1');
+
+  let loadingSearch = $state(false);
+  let loadingInstalled = $state(false);
+  let loadingOutdated = $state(false);
+  let loading = $derived(
+    activeTab === 'search'
+      ? loadingSearch
+      : activeTab === 'installed'
+        ? loadingInstalled
+        : loadingOutdated,
+  );
   let busyMessage = $state<string | null>(null);
   let outputLines = $state<string[]>([]);
 
@@ -54,6 +71,9 @@
   let installedPackages = $state<BrewPackage[]>([]);
   let outdatedPackages = $state<OutdatedPackage[]>([]);
   let selectedOutdatedNames = $state<Set<string>>(new Set());
+
+  let installedPromise: Promise<void> | null = null;
+  let outdatedPromise: Promise<void> | null = null;
 
   let selectedIndex = $state(0);
   let showDependencies = $state(true);
@@ -121,6 +141,13 @@
     return filteredOutdated[selectedIndex] ?? null;
   });
 
+  let selectableOutdated = $derived(filteredOutdated.filter((p) => !p.pinned));
+
+  let allSelectableOutdatedSelected = $derived(
+    selectableOutdated.length > 0 &&
+      selectableOutdated.every((p) => selectedOutdatedNames.has(p.name)),
+  );
+
   async function ensureBrew(): Promise<string> {
     if (brewBin) return brewBin;
     const preferred = context.preferences.values.brewPath as string | undefined;
@@ -129,60 +156,146 @@
     return resolved;
   }
 
-  async function loadInstalled() {
-    loading = true;
-    brewError = null;
-    try {
-      const bin = await ensureBrew();
-      installedPackages = await getInstalledPackages(shell, bin);
-      selectedIndex = 0;
-    } catch (err) {
-      brewError = err instanceof Error ? err.message : String(err);
-    } finally {
-      loading = false;
-    }
+  function invalidatePackageCaches() {
+    installedCache.invalidate();
+    outdatedCache.invalidate();
   }
 
-  async function loadOutdated() {
-    loading = true;
-    brewError = null;
-    try {
-      const bin = await ensureBrew();
-      const items = await getOutdatedPackages(shell, bin);
-      outdatedPackages = items;
-      // Default select all unpinned outdated packages (matches `brew upgrade`)
-      selectedOutdatedNames = new Set(items.filter((i) => !i.pinned).map((i) => i.name));
-      selectedIndex = 0;
-    } catch (err) {
-      brewError = err instanceof Error ? err.message : String(err);
-    } finally {
-      loading = false;
+  async function loadInstalled(options?: { force?: boolean }) {
+    const force = options?.force ?? false;
+    const cached = force ? null : installedCache.get();
+
+    if (cached) {
+      installedPackages = cached.data;
+      if (!cached.stale) {
+        return;
+      }
     }
+
+    if (installedPromise) {
+      return installedPromise;
+    }
+
+    const showSpinner = force || !cached;
+    if (showSpinner) loadingInstalled = true;
+    brewError = null;
+
+    installedPromise = (async () => {
+      try {
+        const bin = await ensureBrew();
+        const items = await getInstalledPackages(shell, bin);
+        installedCache.set(items);
+        installedPackages = items;
+        if (showSpinner && activeTab === 'installed') {
+          selectedIndex = 0;
+        }
+      } catch (err) {
+        if (showSpinner || activeTab === 'installed') {
+          brewError = err instanceof Error ? err.message : String(err);
+        }
+      } finally {
+        if (showSpinner) loadingInstalled = false;
+        installedPromise = null;
+      }
+    })();
+
+    return installedPromise;
+  }
+
+  async function loadOutdated(options?: { force?: boolean }) {
+    const force = options?.force ?? false;
+    const cached = force ? null : outdatedCache.get();
+
+    if (cached) {
+      const hadData = outdatedPackages.length > 0;
+      outdatedPackages = cached.data;
+      if (!hadData) {
+        selectedOutdatedNames = new Set(cached.data.filter((i) => !i.pinned).map((i) => i.name));
+      }
+      if (!cached.stale) {
+        return;
+      }
+    }
+
+    if (outdatedPromise) {
+      return outdatedPromise;
+    }
+
+    const showSpinner = force || !cached;
+    if (showSpinner) loadingOutdated = true;
+    brewError = null;
+
+    outdatedPromise = (async () => {
+      try {
+        const bin = await ensureBrew();
+        const items = await getOutdatedPackages(shell, bin);
+        outdatedCache.set(items);
+        outdatedPackages = items;
+        // Default select all unpinned outdated packages (matches `brew upgrade`)
+        selectedOutdatedNames = new Set(items.filter((i) => !i.pinned).map((i) => i.name));
+        if (showSpinner && activeTab === 'outdated') {
+          selectedIndex = 0;
+        }
+      } catch (err) {
+        if (showSpinner || activeTab === 'outdated') {
+          brewError = err instanceof Error ? err.message : String(err);
+        }
+      } finally {
+        if (showSpinner) loadingOutdated = false;
+        outdatedPromise = null;
+      }
+    })();
+
+    return outdatedPromise;
+  }
+
+  async function ensureCatalog(bin: string): Promise<BrewCatalog> {
+    if (brewCatalog) return brewCatalog;
+    if (!catalogPromise) {
+      catalogPromise = loadBrewCatalog(shell, bin)
+        .then((cat) => {
+          brewCatalog = cat;
+          return cat;
+        })
+        .finally(() => {
+          catalogPromise = null;
+        });
+    }
+    return catalogPromise;
   }
 
   async function runSearch(query: string) {
     const trimmed = query.trim();
     if (!trimmed) {
       searchResults = [];
-      loading = false;
+      loadingSearch = false;
       return;
     }
 
     const seq = ++searchSeq;
-    loading = true;
+    loadingSearch = true;
     brewError = null;
     try {
       const bin = await ensureBrew();
+      const catalog = await ensureCatalog(bin);
       const kind = kindFilter === 'formula' || kindFilter === 'cask' ? kindFilter : 'all';
-      const results = await searchPackages(shell, bin, trimmed, kind);
+      const results = await searchPackages(shell, bin, trimmed, kind, catalog);
       if (seq !== searchSeq) return;
       searchResults = results;
-      selectedIndex = 0;
+      const lower = trimmed.toLowerCase();
+      const hyphenated = lower.replace(/\s+/g, '-');
+      const exactIdx = results.findIndex(
+        (p) =>
+          p.name.toLowerCase() === lower ||
+          p.name.toLowerCase() === hyphenated ||
+          p.displayName.toLowerCase() === lower,
+      );
+      selectedIndex = exactIdx >= 0 ? exactIdx : 0;
     } catch (err) {
       if (seq !== searchSeq) return;
       brewError = err instanceof Error ? err.message : String(err);
     } finally {
-      if (seq === searchSeq) loading = false;
+      if (seq === searchSeq) loadingSearch = false;
     }
   }
 
@@ -190,10 +303,10 @@
     if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
     if (!query.trim()) {
       searchResults = [];
-      loading = false;
+      loadingSearch = false;
       return;
     }
-    loading = true;
+    loadingSearch = true;
     searchDebounceTimer = setTimeout(() => {
       void runSearch(query);
     }, 280);
@@ -289,6 +402,7 @@
           retryable: false,
           developerDetail: `Installed ${pkg.name}`,
         });
+        invalidatePackageCaches();
         await refreshCurrentTab();
       } else {
         throw new Error(res.stderr.trim() || `brew install exited with ${res.exitCode}`);
@@ -327,6 +441,7 @@
           retryable: false,
           developerDetail: `Uninstalled ${pkg.name}`,
         });
+        invalidatePackageCaches();
         await refreshCurrentTab();
       } else {
         throw new Error(res.stderr.trim() || `brew uninstall exited with ${res.exitCode}`);
@@ -351,6 +466,7 @@
       const bin = await ensureBrew();
       const res = await pinPackage(shell, bin, pkg.name, nextPin);
       if (res.exitCode === 0) {
+        invalidatePackageCaches();
         await refreshCurrentTab();
       } else {
         throw new Error(res.stderr.trim() || `brew ${nextPin ? 'pin' : 'unpin'} failed`);
@@ -387,6 +503,7 @@
           retryable: false,
           developerDetail: `Upgraded ${targets.length} package${targets.length === 1 ? '' : 's'}`,
         });
+        invalidatePackageCaches();
         await refreshCurrentTab();
       } else {
         throw new Error(res.stderr.trim() || `brew upgrade exited with ${res.exitCode}`);
@@ -405,11 +522,14 @@
 
   async function refreshCurrentTab() {
     if (activeTab === 'installed') {
-      await loadInstalled();
+      await loadInstalled({ force: true });
     } else if (activeTab === 'outdated') {
-      await loadOutdated();
-    } else if (searchQuery.trim()) {
-      await runSearch(searchQuery);
+      await loadOutdated({ force: true });
+    } else {
+      brewCatalog = null;
+      if (searchQuery.trim()) {
+        await runSearch(searchQuery);
+      }
     }
   }
 
@@ -419,6 +539,20 @@
       next.delete(name);
     } else {
       next.add(name);
+    }
+    selectedOutdatedNames = next;
+  }
+
+  function toggleSelectAllOutdated() {
+    const next = new Set(selectedOutdatedNames);
+    if (allSelectableOutdatedSelected) {
+      for (const pkg of selectableOutdated) {
+        next.delete(pkg.name);
+      }
+    } else {
+      for (const pkg of selectableOutdated) {
+        next.add(pkg.name);
+      }
     }
     selectedOutdatedNames = next;
   }
@@ -629,6 +763,18 @@
       handleListKey(ev.key);
     });
 
+    const cachedInstalled = installedCache.get();
+    if (cachedInstalled) {
+      installedPackages = cachedInstalled.data;
+    }
+    const cachedOutdated = outdatedCache.get();
+    if (cachedOutdated) {
+      outdatedPackages = cachedOutdated.data;
+      selectedOutdatedNames = new Set(
+        cachedOutdated.data.filter((i) => !i.pinned).map((i) => i.name),
+      );
+    }
+
     if (activeTab === 'installed') {
       void loadInstalled();
     } else if (activeTab === 'outdated') {
@@ -637,9 +783,10 @@
   });
 
   function formatVersionLine(pkg: BrewPackage): string {
-    const base = pkg.installedVersion ?? pkg.version ?? '—';
+    const base = pkg.installedVersion || pkg.version || '—';
     const tags: string[] = [];
     if (pkg.bottled) tags.push('bottled');
+    if (pkg.autoUpdates) tags.push('auto-updates');
     if (pkg.installed) tags.push('installed');
     if (pkg.outdated) tags.push('outdated');
     if (pkg.pinned) tags.push('pinned');
@@ -694,6 +841,15 @@
     </div>
 
     <div class="header-actions">
+      {#if activeTab === 'outdated' && selectableOutdated.length > 0}
+        <button
+          class="btn ghost"
+          disabled={Boolean(busyMessage)}
+          onclick={toggleSelectAllOutdated}
+        >
+          {allSelectableOutdatedSelected ? 'Deselect All' : 'Select All'}
+        </button>
+      {/if}
       {#if activeTab === 'outdated' && selectedOutdatedNames.size > 0}
         <button
           class="btn primary"
@@ -802,7 +958,7 @@
                   >
                     {#if pkg.installed}✓{/if}
                   </span>
-                  <span class="pkg-name">{pkg.name}</span>
+                  <span class="pkg-name">{pkg.displayName}</span>
                 </div>
               </button>
             {/each}
@@ -878,7 +1034,7 @@
         <div class="detail-content">
           <div class="detail-top">
             <div class="detail-header">
-              <h2>{selectedPackage.name}</h2>
+              <h2>{selectedPackage.displayName}</h2>
               {#if selectedPackage.pinned}
                 <span class="badge pinned">Pinned</span>
               {/if}
@@ -897,6 +1053,13 @@
           </div>
 
           <div class="meta-rows">
+            {#if selectedPackage.kind === 'cask'}
+              <div class="meta-row">
+                <span class="meta-label">Id</span>
+                <span class="meta-value">{selectedPackage.name}</span>
+              </div>
+            {/if}
+
             {#if selectedPackage.homepage}
               <div class="meta-row">
                 <span class="meta-label">Homepage</span>
@@ -906,6 +1069,13 @@
                 >
                   {selectedPackage.homepage} ↗
                 </button>
+              </div>
+            {/if}
+
+            {#if selectedPackage.tap}
+              <div class="meta-row">
+                <span class="meta-label">Tap</span>
+                <span class="meta-value">{selectedPackage.tap}</span>
               </div>
             {/if}
 
@@ -921,17 +1091,17 @@
               <span class="meta-value">{formatVersionLine(selectedPackage)}</span>
             </div>
 
+            {#if selectedPackage.macosRequirement}
+              <div class="meta-row">
+                <span class="meta-label">macOS Version</span>
+                <span class="meta-value">{selectedPackage.macosRequirement}</span>
+              </div>
+            {/if}
+
             {#if selectedPackage.head}
               <div class="meta-row">
                 <span class="meta-label">Head</span>
                 <span class="meta-value">{selectedPackage.head}</span>
-              </div>
-            {/if}
-
-            {#if selectedPackage.tap && selectedPackage.tap !== 'homebrew/core' && selectedPackage.tap !== 'homebrew/cask'}
-              <div class="meta-row">
-                <span class="meta-label">Tap</span>
-                <span class="meta-value">{selectedPackage.tap}</span>
               </div>
             {/if}
 
