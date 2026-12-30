@@ -359,14 +359,14 @@
     lastTagListKey = key;
 
     const options: SearchBarAccessoryDropdownOption[] = [
-      { title: 'All Tags', value: ALL_TAGS_VALUE },
+      { title: t('ui.all_tags'), value: ALL_TAGS_VALUE },
       ...tags.map((tag) => ({ title: tag, value: tag })),
     ];
     const currentTag = untrack(() => portalViewState.selectedTag);
     void searchBarAccessory.set({
       options,
       value: currentTag,
-      buttonTitle: currentTag === ALL_TAGS_VALUE ? 'All Tags' : currentTag,
+      buttonTitle: currentTag === ALL_TAGS_VALUE ? t('ui.all_tags') : currentTag,
     });
   });
 
@@ -558,33 +558,33 @@
                 <span class="meta-value">{selectedPortal.name}</span>
               </div>
               <div class="meta-row">
-                <span class="meta-label">Link</span>
+                <span class="meta-label">{t('ui.link')}</span>
                 <span class="meta-value" title={selectedPortal.url}>{selectedPortal.url}</span>
               </div>
               {#if openWithLabel}
                 <div class="meta-row">
-                  <span class="meta-label">Open With</span>
+                  <span class="meta-label">{t('ui.open_with')}</span>
                   <span class="meta-value">{openWithLabel}</span>
                 </div>
               {/if}
               {#if selectedPortal.tags && selectedPortal.tags.length > 0}
                 <div class="meta-row">
-                  <span class="meta-label">Tags</span>
+                  <span class="meta-label">{t('ui.tags')}</span>
                   <span class="meta-value">{selectedPortal.tags.join(', ')}</span>
                 </div>
               {/if}
               <div class="meta-row">
-                <span class="meta-label">Created</span>
+                <span class="meta-label">{t('ui.created')}</span>
                 <span class="meta-value">{dateTimeFormat.format(selectedPortal.createdAt)}</span>
               </div>
               {#if selectedPortal.updatedAt}
                 <div class="meta-row">
-                  <span class="meta-label">Last Updated</span>
+                  <span class="meta-label">{t('ui.last_updated')}</span>
                   <span class="meta-value">{dateTimeFormat.format(selectedPortal.updatedAt)}</span>
                 </div>
               {/if}
               <div class="meta-row">
-                <span class="meta-label">Opened</span>
+                <span class="meta-label">{t('ui.opened')}</span>
                 <span class="meta-value">{openCount} {openCount === 1 ? 'time' : 'times'}</span>
               </div>
             </div>
