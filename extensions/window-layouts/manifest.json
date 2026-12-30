@@ -1,7 +1,7 @@
 {
   "id": "org.asyar.window-layouts",
   "name": "Window Management",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Snap, resize, switch, and arrange windows with presets and custom multi-app layouts.",
   "author": "Asyar",
   "icon": "assets/icon.png",

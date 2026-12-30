@@ -1,6 +1,6 @@
 {
   "name": "org.asyar.window-layouts",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Create and apply multi-app window layouts with a visual grid editor, percentage sizing, and multi-monitor support.",
   "type": "module",
   "scripts": {
