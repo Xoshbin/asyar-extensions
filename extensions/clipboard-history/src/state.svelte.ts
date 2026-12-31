@@ -724,6 +724,17 @@ export class ClipboardViewStateClass {
   async refreshHistory() {
     await this.loadInitial(100, this.parsedQuery.sqlFilter);
   }
+
+  /**
+   * Select the most recent visible item, as a freshly opened view would if it
+   * had no favorites: those are listed first but are not what was just copied.
+   */
+  selectNewest() {
+    const visible = this.filteredItems;
+    const newest =
+      this.searchResults !== null ? visible[0] : (visible.find((i) => !i.favorite) ?? visible[0]);
+    this.selectedItemId = newest?.id ?? null;
+  }
 }
 
 export const clipboardViewState = new ClipboardViewStateClass();
@@ -764,6 +775,20 @@ export async function onSearchChanged(query: string): Promise<void> {
       developerDetail: String(err),
     });
   }
+}
+
+/**
+ * The launcher came back with this view still mounted: the list on screen is
+ * as old as the last load, so replace it and start from the newest item.
+ */
+export async function onViewShown(): Promise<void> {
+  if (clipboardViewState.isRenaming) return;
+  if (clipboardViewState.parsedQuery.textQuery) {
+    await onSearchChanged(clipboardViewState.searchQuery);
+  } else {
+    await clipboardViewState.refreshHistory();
+  }
+  clipboardViewState.selectNewest();
 }
 
 export async function onScrolledToEnd(): Promise<void> {

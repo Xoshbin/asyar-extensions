@@ -6,7 +6,7 @@ import {
 } from 'asyar-sdk/contracts';
 import manifest from '../manifest.json';
 import en from './locales/en.json';
-import { ClipboardViewStateClass } from './state.svelte';
+import { ClipboardViewStateClass, clipboardViewState, onViewShown } from './state.svelte';
 
 type Mock = ReturnType<typeof vi.fn>;
 
@@ -488,6 +488,105 @@ describe('ClipboardViewStateClass', () => {
         expect(mockClipboard.writeToClipboard).not.toHaveBeenCalled();
       });
     });
+  });
+});
+
+describe('onViewShown', () => {
+  const state = clipboardViewState;
+  let clipboard: { listInitial: Mock; search: Mock; listSourceApps: Mock };
+
+  beforeEach(() => {
+    state.reset();
+    state.favorites = [];
+    state.recent = [];
+    state.searchResults = null;
+    state.activeFilter = undefined;
+    state.isRenaming = false;
+    clipboard = {
+      listInitial: vi.fn().mockResolvedValue({ favorites: [], recent: [] }),
+      search: vi.fn().mockResolvedValue({ items: [], indexState: 'ready' }),
+      listSourceApps: vi.fn().mockResolvedValue([]),
+    };
+    state.initializeServices({
+      preferences: { values: {} },
+      getService: (name: string) => (name === 'clipboard' ? clipboard : null),
+    } as never);
+  });
+
+  it('loads the current history and selects the newest item, below any favorites', async () => {
+    const fav = makeItem({ id: 'fav', favorite: true });
+    const old = makeItem({ id: 'old' });
+    state.favorites = [fav];
+    state.recent = [old];
+    state.selectedItemId = 'old';
+    clipboard.listInitial.mockResolvedValue({
+      favorites: [fav],
+      recent: [makeItem({ id: 'new' }), old],
+    });
+
+    await onViewShown();
+
+    expect(state.recent.map((i) => i.id)).toEqual(['new', 'old']);
+    expect(state.selectedItemId).toBe('new');
+  });
+
+  it('selects the first favorite when there is nothing else', async () => {
+    const fav = makeItem({ id: 'fav', favorite: true });
+    clipboard.listInitial.mockResolvedValue({ favorites: [fav], recent: [] });
+
+    await onViewShown();
+
+    expect(state.selectedItemId).toBe('fav');
+  });
+
+  it('runs a text search again and selects its first result', async () => {
+    state.setSearch('type:text hello');
+    state.searchResults = [makeItem({ id: 'stale' })];
+    state.selectedItemId = 'stale';
+    clipboard.search.mockResolvedValue({
+      items: [makeItem({ id: 'hit-1' }), makeItem({ id: 'hit-2' })],
+      indexState: 'ready',
+    });
+
+    await onViewShown();
+
+    expect(clipboard.search).toHaveBeenCalledWith('hello', 50, state.parsedQuery.sqlFilter);
+    expect(clipboard.listInitial).not.toHaveBeenCalled();
+    expect(state.searchResults?.map((i) => i.id)).toEqual(['hit-1', 'hit-2']);
+    expect(state.selectedItemId).toBe('hit-1');
+  });
+
+  it('keeps a filter-only query applied', async () => {
+    state.setSearch('date:7d');
+
+    await onViewShown();
+
+    expect(clipboard.search).not.toHaveBeenCalled();
+    expect(clipboard.listInitial).toHaveBeenCalledWith(100, state.parsedQuery.sqlFilter);
+    expect(state.parsedQuery.sqlFilter).toBeDefined();
+  });
+
+  it('skips the newest item when the type filter hides it', async () => {
+    state.setTypeFilter('images');
+    clipboard.listInitial.mockResolvedValue({
+      favorites: [],
+      recent: [makeItem({ id: 'text' }), makeItem({ id: 'image', type: ClipboardItemType.Image })],
+    });
+
+    await onViewShown();
+
+    expect(state.selectedItemId).toBe('image');
+  });
+
+  it('leaves the list alone while an item is being renamed', async () => {
+    state.recent = [makeItem({ id: 'old' })];
+    state.selectedItemId = 'old';
+    state.isRenaming = true;
+
+    await onViewShown();
+
+    expect(clipboard.listInitial).not.toHaveBeenCalled();
+    expect(state.selectedItemId).toBe('old');
   });
 });
 

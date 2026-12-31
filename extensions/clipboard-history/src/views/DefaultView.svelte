@@ -16,6 +16,7 @@
   import {
     onKey,
     onSearch,
+    onShown,
     searchBarAccessory,
     type ExtensionContext,
     type ViewKeyEvent,
@@ -27,6 +28,7 @@
     onScrolledToEnd,
     onSearchChanged,
     onViewActivated,
+    onViewShown,
   } from '../state.svelte';
   import { getItemDisplay } from '../snippetHighlight';
   import {
@@ -871,6 +873,7 @@
   let stopSearchBar: (() => void) | undefined;
   let stopSearch: (() => void) | undefined;
   let stopKey: (() => void) | undefined;
+  let stopShown: (() => void) | undefined;
   let stopPreferences: (() => void) | undefined;
 
   onMount(() => {
@@ -905,6 +908,7 @@
       }, 80);
     });
     stopKey = onKey((ev) => handleKeydown(ev));
+    stopShown = onShown(() => void onViewShown());
     window.addEventListener('keydown', handleWindowKeydown);
     void onViewActivated();
   });
@@ -916,6 +920,7 @@
     stopSearchBar?.();
     stopSearch?.();
     stopKey?.();
+    stopShown?.();
     stopPreferences?.();
     window.removeEventListener('keydown', handleWindowKeydown);
     unregisterActions();
