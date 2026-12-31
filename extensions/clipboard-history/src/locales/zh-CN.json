@@ -51,6 +51,12 @@
     "open_preview_desc": "在默认查看器中打开此图像或文件",
     "reveal_desc": "在系统文件管理器中显示此文件"
   },
+  "prefs": {
+    "default_action": "默认操作",
+    "default_action_desc": "按 Enter 或双击时执行的操作。另一个操作仍使用 ⌘↵（Windows 和 Linux 上为 Ctrl+↵）。",
+    "show_copy_confirmation": "复制后显示确认",
+    "show_copy_confirmation_desc": "复制项目后短暂显示“已复制到剪贴板”提示。错误始终会显示。"
+  },
   "subtitle": "查看和管理剪贴板历史",
   "unsupported_item": "暂不支持——{type} 类型的剪贴板项目尚无法用于“{action}”。",
   "refresh_failed": "无法刷新剪贴板历史——列表可能已过期",

@@ -303,32 +303,19 @@
       });
     };
 
-    register(`${extensionId}:paste`, {
-      title: t('paste_action'),
-      label: t('paste_action'),
-      icon: 'icon:clipboard',
-      shortcut: 'Enter',
-      primary: true,
-      handler: async () => {
-        if (clipboardViewState.selectedIds.length > 1) {
-          await clipboardViewState.pasteMergedSelection();
-        } else if (clipboardViewState.selectedItem) {
-          await clipboardViewState.handleItemAction(clipboardViewState.selectedItem, 'paste');
-        }
-      },
-    });
-
-    register(`${extensionId}:copy`, {
-      title: t('copy_action'),
-      label: t('copy_action'),
-      icon: 'icon:copy',
-      shortcut: 'Mod+Enter',
-      handler: async () => {
-        if (clipboardViewState.selectedItem) {
-          await clipboardViewState.copyItem(clipboardViewState.selectedItem);
-        }
-      },
-    });
+    // Paste and Copy: which one gets Enter and the primary slot follows the
+    // Default Action preference, so these are registered again when it changes.
+    for (const binding of clipboardViewState.getItemActionBindings()) {
+      const title = t(binding.action === 'paste' ? 'paste_action' : 'copy_action');
+      register(`${extensionId}:${binding.action}`, {
+        title,
+        label: title,
+        icon: binding.action === 'paste' ? 'icon:clipboard' : 'icon:copy',
+        shortcut: binding.shortcut,
+        primary: binding.primary,
+        handler: binding.run,
+      });
+    }
 
     register(`${extensionId}:paste-plain`, {
       title: t('act.paste_plain'),
@@ -500,11 +487,7 @@
 
     if (event.key === 'Enter' && !event.metaKey && !event.ctrlKey && !event.altKey) {
       preventDefault?.();
-      if (clipboardViewState.selectedIds.length > 1) {
-        void clipboardViewState.pasteMergedSelection();
-      } else if (clipboardViewState.selectedItem) {
-        void clipboardViewState.handleItemAction(clipboardViewState.selectedItem, 'paste');
-      }
+      void clipboardViewState.runDefaultAction();
     }
   }
 
@@ -888,6 +871,7 @@
   let stopSearchBar: (() => void) | undefined;
   let stopSearch: (() => void) | undefined;
   let stopKey: (() => void) | undefined;
+  let stopPreferences: (() => void) | undefined;
 
   onMount(() => {
     void sdkEnvironment.getEnvironment().catch(() => {});
@@ -895,6 +879,10 @@
       platform = env.platform as 'macos' | 'windows' | 'linux';
     });
     registerActions();
+    stopPreferences = context.onPreferencesChanged(() => {
+      unregisterActions();
+      registerActions();
+    });
     let accessoryReady = false;
     stopSearchBar = searchBarAccessory.onChange((val) => {
       if (!accessoryReady) {
@@ -928,6 +916,7 @@
     stopSearchBar?.();
     stopSearch?.();
     stopKey?.();
+    stopPreferences?.();
     window.removeEventListener('keydown', handleWindowKeydown);
     unregisterActions();
     for (const cached of urlPreviewCache.values()) {
@@ -968,7 +957,7 @@
               clipboardViewState.setSelectedItem(idx);
             }
           }}
-          ondblclick={() => void clipboardViewState.handleItemAction(item, 'paste')}
+          ondblclick={() => void clipboardViewState.runDefaultAction(item)}
         >
           <span class="row-icon">
             <asyar-icon name={typeIcon(item.type)} size="16"></asyar-icon>

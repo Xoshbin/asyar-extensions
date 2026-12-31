@@ -51,6 +51,12 @@
     "open_preview_desc": "Abrir esta imagem ou arquivo no visualizador padrão",
     "reveal_desc": "Mostrar este arquivo no gerenciador de arquivos do sistema"
   },
+  "prefs": {
+    "default_action": "Ação padrão",
+    "default_action_desc": "A ação executada por Enter e pelo clique duplo. A outra ação continua em ⌘↵ (Ctrl+↵ no Windows e no Linux).",
+    "show_copy_confirmation": "Mostrar confirmação após copiar",
+    "show_copy_confirmation_desc": "Mostra uma breve mensagem “Copiado para a área de transferência” depois que um item é copiado. Os erros são sempre mostrados."
+  },
   "subtitle": "Veja e gerencie o histórico da área de transferência",
   "unsupported_item": "Ainda não suportado — itens de {type} da área de transferência ainda não podem ser usados com \"{action}\".",
   "refresh_failed": "Não foi possível atualizar o histórico da área de transferência — a lista pode estar desatualizada",

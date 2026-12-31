@@ -51,6 +51,12 @@
     "open_preview_desc": "在預設檢視器中開啟此影像或檔案",
     "reveal_desc": "在系統檔案管理員中顯示此檔案"
   },
+  "prefs": {
+    "default_action": "預設動作",
+    "default_action_desc": "按下 Enter 或按兩下時執行的動作。另一個動作仍使用 ⌘↵（Windows 和 Linux 上為 Ctrl+↵）。",
+    "show_copy_confirmation": "複製後顯示確認",
+    "show_copy_confirmation_desc": "複製項目後短暫顯示「已複製到剪貼簿」提示。錯誤一律會顯示。"
+  },
   "subtitle": "檢視與管理剪貼簿歷史",
   "unsupported_item": "尚未支援——{type} 類型的剪貼簿項目尚無法用於「{action}」。",
   "refresh_failed": "無法重新整理剪貼簿歷史——清單可能已過期",
